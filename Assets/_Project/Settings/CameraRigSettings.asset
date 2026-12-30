@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5da561cfb2330cd48937eabbd015e22b, type: 3}
+  m_Name: CameraRigSettings
+  m_EditorClassIdentifier: ImperioAnimal.CameraSystem::ImperioAnimal.CameraSystem.CameraRigSettings
+  minDistance: 7
+  maxDistance: 420
+  minPitch: 10
+  maxPitch: 86
+  groundClearance: 2
+  panSpeed: 0.95
+  minPanSpeed: 9
+  fastMultiplier: 2.5
+  edgePanMargin: 6
+  keyYawSpeed: 95
+  keyPitchSpeed: 50
+  dragSensitivity: 0.22
+  zoomStep: 0.14
+  keyZoomStepsPerSecond: 9
+  sharpness: 11
+  startFocus: {x: 70, y: -40}
+  startYaw: -38
+  startPitch: 21
+  startDistance: 130

@@ -1,0 +1,10 @@
+{
+    "name": "ImperioAnimal.Tests.PlayMode",
+    "rootNamespace": "ImperioAnimal.Tests.PlayMode",
+    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.UI","ImperioAnimal.Game","Unity.InputSystem","Unity.InputSystem.TestFramework","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+    "includePlatforms": [],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

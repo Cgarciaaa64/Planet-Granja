@@ -1,0 +1,44 @@
+.screen {
+    flex-grow: 1;
+    -unity-font-definition: url("project://database/Assets/_Project/Generated/InterfaceFont.asset");
+}
+.hidden { display: none; }
+.panel {
+    background-color: rgba(18, 30, 24, 0.84);
+    border-radius: 10px;
+    padding: 16px 20px;
+}
+.title {
+    color: rgb(240, 244, 232);
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+.help { position: absolute; left: 20px; bottom: 20px; }
+.row { flex-direction: row; margin-top: 3px; }
+.key { width: 180px; color: rgb(214, 226, 150); font-size: 14px; }
+.text { color: rgb(226, 232, 222); font-size: 14px; }
+.overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(6, 12, 9, 0.45);
+}
+.menu { width: 400px; padding: 26px 30px; }
+.menu-title { font-size: 28px; margin-bottom: 18px; -unity-text-align: middle-center; }
+.button {
+    height: 44px;
+    margin: 5px 0;
+    font-size: 16px;
+    color: rgb(236, 240, 230);
+    background-color: rgb(46, 66, 54);
+    border-width: 0;
+    border-radius: 6px;
+}
+.button:hover { background-color: rgb(62, 88, 72); }
+.button:focus { background-color: rgb(62, 88, 72); }
+.primary { background-color: rgb(92, 128, 52); }
+.primary:hover { background-color: rgb(110, 150, 64); }
+.primary:focus { background-color: rgb(110, 150, 64); }
+.toggle { margin: 12px 0; font-size: 14px; color: rgb(226, 232, 222); }

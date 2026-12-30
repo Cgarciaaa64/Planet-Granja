@@ -1,0 +1,7 @@
+{
+    "name": "ImperioAnimal.Core",
+    "rootNamespace": "ImperioAnimal.Core",
+    "references": [],
+    "includePlatforms": [],
+    "autoReferenced": false
+}

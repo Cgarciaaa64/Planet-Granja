@@ -1,0 +1,7 @@
+{
+    "name": "ImperioAnimal.CameraSystem",
+    "rootNamespace": "ImperioAnimal.CameraSystem",
+    "references": ["ImperioAnimal.Core","Unity.InputSystem"],
+    "includePlatforms": [],
+    "autoReferenced": false
+}

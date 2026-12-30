@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="GameMenu.uss" />
+    <ui:VisualElement name="screen" class="screen" picking-mode="Ignore">
+        <ui:VisualElement name="help" class="panel help" picking-mode="Ignore">
+            <ui:Label text="Controles" class="title" picking-mode="Ignore" />
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="W A S D / flechas" class="key" picking-mode="Ignore" /><ui:Label text="Desplazar (Mayús: rápido)" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Botón derecho" class="key" picking-mode="Ignore" /><ui:Label text="Arrastrar el terreno" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Botón central" class="key" picking-mode="Ignore" /><ui:Label text="Girar e inclinar" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Q / E" class="key" picking-mode="Ignore" /><ui:Label text="Girar" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="T / G" class="key" picking-mode="Ignore" /><ui:Label text="Inclinar" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Rueda / Re Pág, Av Pág" class="key" picking-mode="Ignore" /><ui:Label text="Acercar y alejar" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Inicio" class="key" picking-mode="Ignore" /><ui:Label text="Volver a la vista inicial" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="F1 / Esc" class="key" picking-mode="Ignore" /><ui:Label text="Ocultar ayuda / menú" class="text" picking-mode="Ignore" /></ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="menu" class="overlay hidden">
+            <ui:VisualElement class="panel menu">
+                <ui:Label text="Imperio Animal" class="title menu-title" />
+                <ui:Button name="resume" text="Continuar" class="button primary" />
+                <ui:Button name="recenter" text="Volver a la vista inicial" class="button" />
+                <ui:Toggle name="edge-pan" text="Mover la cámara con el cursor en el borde" class="toggle" />
+                <ui:Button name="quit" text="Salir del juego" class="button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

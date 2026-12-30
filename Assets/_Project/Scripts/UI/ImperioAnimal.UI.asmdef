@@ -1,0 +1,7 @@
+{
+    "name": "ImperioAnimal.UI",
+    "rootNamespace": "ImperioAnimal.UI",
+    "references": ["Unity.InputSystem"],
+    "includePlatforms": [],
+    "autoReferenced": false
+}
