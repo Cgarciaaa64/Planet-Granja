@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f758d42462f1f0c4eaac6fb1e886a544, type: 3}
+  m_Name: BuildableCatalog
+  m_EditorClassIdentifier: ImperioAnimal.Construction::ImperioAnimal.Construction.BuildableCatalog
+  items:
+  - {fileID: 11400000, guid: acc004dba4827cb46a03766488ef1b11, type: 2}
+  - {fileID: 11400000, guid: 83ba5088d29f0984095df4011c290065, type: 2}
+  - {fileID: 11400000, guid: 44736539755c03340954160714bec9df, type: 2}
+  - {fileID: 11400000, guid: 70870350709c50542954871255306905, type: 2}
+  - {fileID: 11400000, guid: 0c3ca0d5d53c47f43b216042072bfb16, type: 2}
+  - {fileID: 11400000, guid: 21f0e91206bb10640894edfd4172d9b2, type: 2}
+  - {fileID: 11400000, guid: d52d77c96caa7bb43bdb11fac5354f3b, type: 2}
+  - {fileID: 11400000, guid: ef34377bc002ae947ae2bfb4f18be9fa, type: 2}
+  - {fileID: 11400000, guid: e58e1bb34f2cd1b4e9ece40e4f17ec41, type: 2}
+  - {fileID: 11400000, guid: 1e14dc747532ec74fb5fe5e6ef27e701, type: 2}
+  - {fileID: 11400000, guid: 008facfa7bf15b44eaa53d73f9c07488, type: 2}

@@ -1,0 +1,50 @@
+.dock { position: absolute; left: 0; right: 0; bottom: 18px; align-items: center; }
+.build-toggle {
+    height: 42px; width: 190px; margin-top: 10px; font-size: 16px;
+    color: rgb(240, 244, 232); background-color: rgba(18, 30, 24, 0.9);
+    border-width: 0; border-radius: 21px;
+}
+.build-toggle:hover { background-color: rgb(46, 66, 54); }
+.build-toggle.active { background-color: rgb(92, 128, 52); }
+.drawer { width: 880px; padding: 12px 16px; }
+.drawer-top { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.tabs { flex-direction: row; flex-grow: 1; }
+.tab {
+    height: 34px; margin: 0 6px 0 0; padding: 0 14px; font-size: 14px;
+    color: rgb(214, 222, 208); background-color: rgba(255, 255, 255, 0.06);
+    border-width: 0; border-radius: 6px;
+}
+.tab:hover { background-color: rgba(255, 255, 255, 0.14); }
+.tab.active { background-color: rgb(92, 128, 52); color: rgb(255, 255, 255); }
+.grid { margin: 0 14px 0 0; font-size: 14px; color: rgb(226, 232, 222); }
+.small {
+    height: 34px; margin: 0 0 0 6px; padding: 0 12px; font-size: 14px;
+    color: rgb(236, 240, 230); background-color: rgb(46, 66, 54);
+    border-width: 0; border-radius: 6px;
+}
+.small:hover { background-color: rgb(62, 88, 72); }
+.small:disabled { opacity: 0.4; }
+.cards { flex-direction: row; height: 138px; }
+.card {
+    width: 132px; height: 138px; margin: 0 8px 0 0; padding: 6px;
+    align-items: center; justify-content: space-between;
+    background-color: rgba(255, 255, 255, 0.07);
+    border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 8px;
+}
+.card:hover { background-color: rgba(255, 255, 255, 0.15); }
+.card.active { border-color: rgb(176, 212, 92); background-color: rgba(140, 180, 70, 0.28); }
+.card-icon { width: 96px; height: 92px; -unity-background-scale-mode: scale-to-fit; }
+.card-name { font-size: 13px; color: rgb(236, 240, 230); -unity-text-align: middle-center; }
+.hint {
+    margin-bottom: 8px; padding: 7px 16px; font-size: 14px; border-radius: 6px;
+    color: rgb(236, 240, 230); background-color: rgba(18, 30, 24, 0.84);
+}
+.hint.warning { background-color: rgba(140, 44, 30, 0.92); }
+.selection { position: absolute; right: 20px; top: 20px; width: 240px; }
+.danger { background-color: rgb(122, 48, 36); }
+.danger:hover { background-color: rgb(152, 62, 46); }
+.toast {
+    position: absolute; top: 28px; left: 50%; translate: -50% 0; padding: 10px 22px;
+    font-size: 16px; border-radius: 8px;
+    color: rgb(255, 255, 255); background-color: rgba(18, 30, 24, 0.92);
+}

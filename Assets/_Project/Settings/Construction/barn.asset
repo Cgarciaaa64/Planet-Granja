@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29231232ad983354da0bf997947f7e99, type: 3}
+  m_Name: barn
+  m_EditorClassIdentifier: ImperioAnimal.Construction::ImperioAnimal.Construction.BuildableDefinition
+  id: barn
+  displayName: Granero
+  kind: 0
+  category: 0
+  icon: {fileID: 2800000, guid: 495073b52bfb66f499d19dc7da3fda58, type: 3}
+  prefab: {fileID: 3076302834552786133, guid: 802237a91c040254db64004090fa3c1c, type: 3}
+  pathMaterial: {fileID: 0}
+  footprint: {x: 9, y: 12}
+  width: 0.2
+  sectionLength: 3
+  maxHeightDifference: 2.2
+  clearMargin: 2

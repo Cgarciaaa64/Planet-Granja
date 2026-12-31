@@ -1,8 +1,8 @@
 # Imperio Animal: hoja de ruta
 
-**Fase actual:** 1. Fundamentos del mundo
+**Fase actual:** 2. Sistema de construcción
 **Estado:** terminada y comprobada el 30/12/2026; pendiente de la revisión del responsable
-**Siguiente tarea:** revisión de la Fase 1 por el responsable del proyecto. La Fase 2 **no empieza sin su autorización**.
+**Siguiente tarea:** revisión de la Fase 2 por el responsable del proyecto. La Fase 3 **no empieza sin su autorización**.
 
 Leyenda: [x] hecho y comprobado · [ ] pendiente
 
@@ -20,6 +20,8 @@ Leyenda: [x] hecho y comprobado · [ ] pendiente
 - [x] Ayuda de controles (F1) y menú (Esc)
 - [x] Pruebas automáticas y versión compilada para Windows
 
+Autorizada por el responsable el 30/12/2026 y guardada en git.
+
 ### Pruebas realizadas
 - **22 pruebas automáticas superadas**: 16 de lógica (límites, suavizado y zoom de cámara; continuidad del terreno, río y pradera) y 6 sobre la escena real con teclado y ratón simulados.
 - **Juego compilado** revisado con capturas en 7 puntos del mapa.
@@ -36,7 +38,7 @@ Leyenda: [x] hecho y comprobado · [ ] pendiente
 | Montaña | 126 fps | 14,8 ms |
 
 **Errores encontrados y corregidos**
-- Letras ausentes de forma intermitente en el juego compilado: se usa una fuente preparada de antemano. 9 de 9 arranques correctos tras el cambio.
+- Letras ausentes de forma intermitente en el juego compilado: se usa una fuente preparada de antemano. El primer arreglo no llegaba a aplicarse en el juego compilado; corregido en la Fase 2 y comprobado con 24 arranques idénticos (antes fallaban 7 de 24).
 - Velo y puntos blancos en el terreno: Unity 6.7 tomaba el brillo del alfa de la textura.
 - Compilación de más de 10 minutos: solo se genera para DirectX 12. Ahora tarda unos 20 s (unos 5 minutos la primera vez en un equipo nuevo).
 
@@ -45,24 +47,50 @@ Leyenda: [x] hecho y comprobado · [ ] pendiente
 - La roca se estira en las paredes más verticales.
 - Las matas de hierba dejan de verse a 170 m; el cambio puede notarse a ras de suelo.
 - El tacto de la cámara no lo ha valorado todavía una persona; se ajusta en `Settings/CameraRigSettings`.
-- El modo de fuente estática está marcado como obsoleto por Unity: habrá que revisarlo al cambiar de versión.
+- La interfaz usa una fuente preparada (Inter, licencia OFL) con el generador de texto clásico. Unity marca ambos como obsoletos: habrá que revisarlos al cambiar de versión.
 - Requiere DirectX 12.
-- No hay sonido, ciclo de día ni guardado: no pertenecen a esta fase.
+- No hay sonido, ciclo de día ni animales: no pertenecen a esta fase.
 
 ---
 
 ## Fase 2. Sistema de construcción
-- [ ] Modo construcción y comandos con deshacer
-- [ ] Colocación con vista previa y validación (pendiente, agua, solapamiento)
-- [ ] Rotación, cuadrícula opcional y colocación libre
-- [ ] Vallas por tramos que se adaptan al terreno, con puertas
-- [ ] Caminos
-- [ ] Primeros edificios: establo, granero, refugio, comedero y bebedero
-- [ ] Selección y eliminación
-- [ ] Retirada de árboles al construir
-- [ ] Guardado y carga de lo construido
 
-**Resultado esperado:** construir una pequeña granja sobre el terreno.
+- [x] Modo construcción (B) con panel, categorías e iconos
+- [x] Colocación con vista previa verde o roja y motivo cuando no se puede
+- [x] Validación: pendiente, agua, límites del terreno y solapamiento
+- [x] Giro de 15° o libre; cuadrícula de 1 m opcional
+- [x] Vallas de madera y alambre por tramos, adaptadas al terreno, con cierre automático del recinto
+- [x] Puertas que parten de un poste o esquina, se orientan con el ratón y enlazan por el otro extremo; también pueden sustituir a un tramo
+- [x] Las puertas se abren y se cierran
+- [x] Caminos de tierra y de grava pegados al terreno
+- [x] Granero, establo, refugio, comedero y bebedero
+- [x] Selección, resalte, traslado y eliminación
+- [x] Deshacer y rehacer (200 pasos)
+- [x] Árboles y hierba se retiran al construir y vuelven al deshacer
+- [x] Guardar (F5) y cargar (F9), con copia de la partida anterior
+
+**Resultado esperado:** construir una pequeña granja sobre el terreno. **Conseguido.**
+
+### Pruebas realizadas
+- **49 pruebas automáticas superadas**: 35 de lógica y 14 en la escena real. Una abre el panel y construye con el ratón simulado un corral cerrado con puerta, bebedero y refugio.
+- 400 órdenes aleatorias deshechas y rehechas, comparando el resultado paso a paso.
+- Granja de muestra a 1920 × 1080: entre 127 y 224 fps.
+- Prueba de carga con **7.708 piezas**: 244 fps en vista aérea; cargar esa partida cuesta 0,4 s.
+
+### Ajustes tras la revisión del responsable
+- 31/12/2026: las puertas ya no exigen una valla previa. Miden 3 m y se estiran entre 1,5 y 5 m para llegar a un poste cercano.
+
+### Limitaciones y errores conocidos
+- Los modelos son provisionales, creados por código.
+- Los edificios se apoyan en el punto más alto y sus cimientos cubren el desnivel. **No hay herramientas para allanar o modelar el terreno**: están en la visión general, pero no en la lista de esta fase.
+- No hay escalado de piezas, piezas sueltas de pared o tejado, decoración, iluminación ni lagos artificiales.
+- Vallas y caminos no se trasladan: se eliminan y se vuelven a trazar. Los caminos son rectos entre dos puntos, sin curvas.
+- El comedero, el bebedero y los edificios todavía no tienen función: la reciben con los animales en la Fase 3.
+- Construir es gratis hasta la Fase 4.
+- Hay una sola partida guardada, y se guarda a mano.
+- Regenerar el mundo con otra semilla o tamaño invalida las partidas anteriores; el juego avisa y no las carga.
+
+---
 
 ## Fase 3. Primeros animales (tres vacas)
 - [ ] Núcleo de simulación separado de la presentación, con tres niveles de detalle
@@ -112,8 +140,10 @@ Leyenda: [x] hecho y comprobado · [ ] pendiente
 | Jugar en el editor | Abrir `Assets/_Project/Scenes/World.unity` y pulsar Play |
 | Cambiar el mundo | Editar `Settings/WorldDefinition` y usar `Imperio Animal > Regenerar mundo (sin texturas)` |
 | Ajustar la cámara | Editar `Settings/CameraRigSettings` |
+| Rehacer los modelos construibles | `Imperio Animal > Regenerar piezas construibles` |
+| Añadir una pieza | Crear una `Pieza construible` en `Settings/Construction` y añadirla al catálogo |
 | Compilar | `Imperio Animal > Compilar para Windows` → `Builds/Windows/ImperioAnimal.exe` |
 | Pasar las pruebas | `Window > General > Test Runner` |
-| Capturas y rendimiento | `ImperioAnimal.exe -ia-tour "C:\carpeta"` |
+| Capturas y rendimiento | `ImperioAnimal.exe -ia-tour "C:\carpeta"`; con `-ia-farm`, sobre una granja de muestra |
 
 > Regenerar el mundo **sobrescribe** `Generated/` y la escena `World.unity`.

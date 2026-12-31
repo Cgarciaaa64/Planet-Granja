@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="GameMenu.uss" />
+    <Style src="BuildPanel.uss" />
+    <ui:VisualElement class="screen" picking-mode="Ignore">
+        <ui:Label name="toast" class="toast hidden" picking-mode="Ignore" />
+        <ui:VisualElement name="selection" class="panel selection hidden">
+            <ui:Label name="selection-name" class="title" />
+            <ui:Button name="gate" class="button primary" focusable="false" />
+            <ui:Button name="move" text="Mover (M)" class="button" focusable="false" />
+            <ui:Button name="delete" text="Eliminar (Supr)" class="button danger" focusable="false" />
+        </ui:VisualElement>
+        <ui:VisualElement class="dock" picking-mode="Ignore">
+            <ui:Label name="hint" class="hint hidden" picking-mode="Ignore" />
+            <ui:VisualElement name="drawer" class="panel drawer hidden">
+                <ui:VisualElement class="drawer-top">
+                    <ui:VisualElement name="tabs" class="tabs" />
+                    <ui:Toggle name="grid" text="Cuadrícula (X)" class="grid" value="true" focusable="false" />
+                    <ui:Button name="undo" text="Deshacer" class="small" focusable="false" />
+                    <ui:Button name="redo" text="Rehacer" class="small" focusable="false" />
+                </ui:VisualElement>
+                <ui:VisualElement name="cards" class="cards" />
+            </ui:VisualElement>
+            <ui:Button name="build-toggle" text="Construir (B)" class="build-toggle" focusable="false" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

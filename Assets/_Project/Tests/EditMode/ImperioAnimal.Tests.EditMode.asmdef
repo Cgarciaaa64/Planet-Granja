@@ -1,7 +1,7 @@
 {
     "name": "ImperioAnimal.Tests.EditMode",
     "rootNamespace": "ImperioAnimal.Tests.EditMode",
-    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.Construction","ImperioAnimal.Game","UnityEngine.TestRunner","UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "autoReferenced": false,
     "overrideReferences": true,

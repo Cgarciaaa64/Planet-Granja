@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using ImperioAnimal.CameraSystem;
+using ImperioAnimal.Game;
 using UnityEngine;
 
 namespace ImperioAnimal.Diagnostics
@@ -16,6 +17,7 @@ namespace ImperioAnimal.Diagnostics
     public sealed class CaptureTour : MonoBehaviour
     {
         const string Argument = "-ia-tour";
+        const string FarmArgument = "-ia-farm"; // Opcional: construye una granja de muestra y la recorre.
         const string StopsArgument = "-ia-stops"; // Opcional: cuántas paradas hacer.
         const int WarmupFrames = 60;
         const float SampleSeconds = 3f;
@@ -28,7 +30,7 @@ namespace ImperioAnimal.Diagnostics
             public float yaw, pitch, distance;
         }
 
-        [SerializeField] CameraRigController cameraRig;
+        [SerializeField] GameBootstrap game;
 
         [SerializeField] Stop[] stops =
         {
@@ -41,11 +43,24 @@ namespace ImperioAnimal.Diagnostics
             new Stop { name = "07_montana", focus = new Vector2(200f, 350f), yaw = 20f, pitch = 12f, distance = 160f },
         };
 
-        public void Configure(CameraRigController rig) => cameraRig = rig;
+        static readonly Stop[] FarmStops =
+        {
+            new Stop { name = "11_granja", focus = new Vector2(70f, -38f), yaw = -30f, pitch = 27f, distance = 75f },
+            new Stop { name = "12_corral", focus = new Vector2(76f, -30f), yaw = 28f, pitch = 20f, distance = 26f },
+            new Stop { name = "13_establo", focus = new Vector2(50f, -22f), yaw = 25f, pitch = 14f, distance = 24f },
+            new Stop { name = "14_granero", focus = new Vector2(52f, -58f), yaw = 215f, pitch = 14f, distance = 26f },
+            new Stop { name = "15_panel", focus = new Vector2(70f, -38f), yaw = 40f, pitch = 35f, distance = 60f },
+        };
+
+        CameraRigController CameraRig => game.CameraRig;
+
+        public void Configure(GameBootstrap bootstrap) => game = bootstrap;
 
         void Start()
         {
             string[] args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, FarmArgument) >= 0)
+                stops = FarmStops;
             int index = Array.IndexOf(args, Argument);
             if (index >= 0 && index + 1 < args.Length)
             {
@@ -62,21 +77,25 @@ namespace ImperioAnimal.Diagnostics
             Application.targetFrameRate = -1;
             Application.runInBackground = true;
             yield return null;
-            cameraRig.InputBlocked = true;
+            CameraRig.InputBlocked = true;
 
             var report = new StringBuilder();
+            if (stops == FarmStops)
+                report.AppendLine(SampleFarm.Build(game.Construction));
             report.AppendLine($"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {Screen.width}x{Screen.height}");
             for (int s = 0; s < count; s++)
             {
                 Stop stop = stops[s];
-                cameraRig.Rig.SetTarget(new CameraRigState
+                if (stop.name == "15_panel")
+                    game.BuildPanel.SetOpen(true);
+                CameraRig.Rig.SetTarget(new CameraRigState
                 {
                     Focus = new Vector3(stop.focus.x, 0f, stop.focus.y),
                     Yaw = stop.yaw,
                     Pitch = stop.pitch,
                     Distance = stop.distance,
                 });
-                cameraRig.Rig.Snap();
+                CameraRig.Rig.Snap();
                 for (int i = 0; i < WarmupFrames; i++)
                     yield return null;
 

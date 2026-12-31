@@ -10,12 +10,16 @@
             <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="T / G" class="key" picking-mode="Ignore" /><ui:Label text="Inclinar" class="text" picking-mode="Ignore" /></ui:VisualElement>
             <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Rueda / Re Pág, Av Pág" class="key" picking-mode="Ignore" /><ui:Label text="Acercar y alejar" class="text" picking-mode="Ignore" /></ui:VisualElement>
             <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Inicio" class="key" picking-mode="Ignore" /><ui:Label text="Volver a la vista inicial" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="B" class="key" picking-mode="Ignore" /><ui:Label text="Construir" class="text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="F5 / F9" class="key" picking-mode="Ignore" /><ui:Label text="Guardar / cargar partida" class="text" picking-mode="Ignore" /></ui:VisualElement>
             <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="F1 / Esc" class="key" picking-mode="Ignore" /><ui:Label text="Ocultar ayuda / menú" class="text" picking-mode="Ignore" /></ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="menu" class="overlay hidden">
             <ui:VisualElement class="panel menu">
                 <ui:Label text="Imperio Animal" class="title menu-title" />
                 <ui:Button name="resume" text="Continuar" class="button primary" />
+                <ui:Button name="save" text="Guardar partida (F5)" class="button" />
+                <ui:Button name="load" text="Cargar partida (F9)" class="button" />
                 <ui:Button name="recenter" text="Volver a la vista inicial" class="button" />
                 <ui:Toggle name="edge-pan" text="Mover la cámara con el cursor en el borde" class="toggle" />
                 <ui:Button name="quit" text="Salir del juego" class="button" />

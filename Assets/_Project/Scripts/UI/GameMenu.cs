@@ -11,10 +11,12 @@ namespace ImperioAnimal.UI
     {
         const string HiddenClass = "hidden";
 
+        bool _helpSuppressed;
+
         [SerializeField] InputActionAsset inputActions;
 
         InputActionMap _map;
-        InputAction _toggleHelp, _toggleMenu;
+        InputAction _toggleHelp, _toggleMenu, _toggleBuild, _save, _load;
         VisualElement _root, _help, _menu;
         Toggle _edgePan;
 
@@ -24,6 +26,12 @@ namespace ImperioAnimal.UI
         public event Action<bool> MenuToggled;
         public event Action<bool> EdgePanChanged;
         public event Action RecenterRequested;
+        public event Action BuildToggled;
+        public event Action SaveRequested;
+        public event Action LoadRequested;
+
+        /// <summary>Se consulta antes de abrir el menú con Esc. Devuelve verdadero si la tecla ya se ha usado.</summary>
+        public Func<bool> EscapeHandler { get; set; }
 
         public void Configure(InputActionAsset actions) => inputActions = actions;
 
@@ -35,12 +43,17 @@ namespace ImperioAnimal.UI
             _edgePan = _root.Q<Toggle>("edge-pan");
             _root.Q<Button>("resume").clicked += CloseMenu;
             _root.Q<Button>("recenter").clicked += Recenter;
+            _root.Q<Button>("save").clicked += () => CloseAnd(SaveRequested);
+            _root.Q<Button>("load").clicked += () => CloseAnd(LoadRequested);
             _root.Q<Button>("quit").clicked += Quit;
             _edgePan.RegisterValueChangedCallback(change => EdgePanChanged?.Invoke(change.newValue));
 
             _map = inputActions.FindActionMap("Interface", true);
             _toggleHelp = _map.FindAction("ToggleHelp", true);
             _toggleMenu = _map.FindAction("ToggleMenu", true);
+            _toggleBuild = _map.FindAction("ToggleBuild", true);
+            _save = _map.FindAction("Save", true);
+            _load = _map.FindAction("Load", true);
             _map.Enable();
             Refresh();
         }
@@ -54,8 +67,23 @@ namespace ImperioAnimal.UI
                 IsHelpVisible = !IsHelpVisible;
                 Refresh();
             }
-            if (_toggleMenu.WasPressedThisFrame())
+            if (_toggleMenu.WasPressedThisFrame() && (IsMenuOpen || EscapeHandler == null || !EscapeHandler()))
                 SetMenuOpen(!IsMenuOpen);
+            if (IsMenuOpen)
+                return;
+            if (_toggleBuild.WasPressedThisFrame())
+                BuildToggled?.Invoke();
+            if (_save.WasPressedThisFrame())
+                SaveRequested?.Invoke();
+            if (_load.WasPressedThisFrame())
+                LoadRequested?.Invoke();
+        }
+
+        /// <summary>Aparta la ayuda mientras se construye, para no tapar el terreno.</summary>
+        public void SuppressHelp(bool suppressed)
+        {
+            _helpSuppressed = suppressed;
+            Refresh();
         }
 
         public void SetEdgePan(bool value) => _edgePan.SetValueWithoutNotify(value);
@@ -81,15 +109,17 @@ namespace ImperioAnimal.UI
 
         void CloseMenu() => SetMenuOpen(false);
 
-        void Recenter()
+        void Recenter() => CloseAnd(RecenterRequested);
+
+        void CloseAnd(Action action)
         {
-            RecenterRequested?.Invoke();
             CloseMenu();
+            action?.Invoke();
         }
 
         void Refresh()
         {
-            _help.EnableInClassList(HiddenClass, !IsHelpVisible || IsMenuOpen);
+            _help.EnableInClassList(HiddenClass, !IsHelpVisible || IsMenuOpen || _helpSuppressed);
             _menu.EnableInClassList(HiddenClass, !IsMenuOpen);
         }
 

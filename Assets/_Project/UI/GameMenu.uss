@@ -1,7 +1,5 @@
-.screen {
-    flex-grow: 1;
-    -unity-font-definition: url("project://database/Assets/_Project/Generated/InterfaceFont.asset");
-}
+/* El generador «advanced» no admite fuentes preparadas, y las dinámicas pierden letras al arrancar. */
+.screen { flex-grow: 1; -unity-text-generator: standard; }
 .hidden { display: none; }
 .panel {
     background-color: rgba(18, 30, 24, 0.84);

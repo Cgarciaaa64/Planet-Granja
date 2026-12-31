@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using ImperioAnimal.Construction;
 using ImperioAnimal.World;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -18,6 +19,7 @@ namespace ImperioAnimal.Editor
             var watch = Stopwatch.StartNew();
             ProjectConfigurator.Apply();
             TextureFactory.CreateAll();
+            ConstructionFactory.CreateTextures();
             Debug.Log($"[Mundo] Texturas: {watch.Elapsed.TotalSeconds:F1} s");
             BuildWorldAssets();
             Debug.Log($"[Mundo] Total: {watch.Elapsed.TotalSeconds:F1} s");
@@ -30,6 +32,15 @@ namespace ImperioAnimal.Editor
             BuildWorldAssets();
         }
 
+        /// <summary>Rehace solo las piezas construibles; la escena no cambia porque apunta al catálogo.</summary>
+        [MenuItem("Imperio Animal/Regenerar piezas construibles")]
+        public static void RegenerateConstruction()
+        {
+            ConstructionFactory.CreateTextures();
+            ConstructionFactory.CreateAll();
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.Scene);
+        }
+
         static void BuildWorldAssets()
         {
             FontFactory.Create();
@@ -37,7 +48,8 @@ namespace ImperioAnimal.Editor
             var definition = Paths.LoadOrCreate<WorldDefinition>(Paths.WorldDefinition);
             var tiles = TerrainBaker.BakeTiles(definition, plants);
             VegetationMap vegetation = TerrainBaker.BakeVegetation(definition, plants);
-            SceneAssembler.Assemble(definition, tiles, vegetation);
+            BuildableCatalog catalog = ConstructionFactory.CreateAll();
+            SceneAssembler.Assemble(definition, tiles, vegetation, catalog);
             AssetDatabase.SaveAssets();
         }
 

@@ -1,25 +1,58 @@
+using System;
+using System.Collections.Generic;
+using ImperioAnimal.Core;
 using UnityEngine;
 
 namespace ImperioAnimal.World
 {
     /// <summary>Crea los objetos del mapa de vegetación. El GPU Resident Drawer los agrupa al dibujarlos.</summary>
-    public sealed class VegetationSpawner : MonoBehaviour
+    public sealed class VegetationSpawner : MonoBehaviour, IVegetation
     {
+        const float CellSize = 16f;
+
         [SerializeField] VegetationMap map;
 
-        public int SpawnedCount { get; private set; }
+        readonly SpatialGrid _grid = new SpatialGrid(CellSize);
+        readonly List<int> _query = new List<int>();
+        GameObject[] _objects = Array.Empty<GameObject>();
+
+        public int SpawnedCount => _objects.Length;
 
         public void Configure(VegetationMap vegetationMap) => map = vegetationMap;
 
         void Awake()
         {
             Transform parent = transform;
-            foreach (VegetationInstance item in map.instances)
+            _objects = new GameObject[map.instances.Length];
+            for (int i = 0; i < _objects.Length; i++)
             {
+                VegetationInstance item = map.instances[i];
                 GameObject instance = Instantiate(map.prototypes[item.prototype], item.position, Quaternion.Euler(0f, item.yaw, 0f), parent);
                 instance.transform.localScale = Vector3.one * item.scale;
+                _objects[i] = instance;
+                _grid.Add(i, new Rect(item.position.x, item.position.z, 0f, 0f));
             }
-            SpawnedCount = map.instances.Length;
         }
+
+        public void FindInArea(in OrientedRect area, float margin, List<int> results)
+        {
+            _query.Clear();
+            _grid.Query(area.Bounds(margin), _query);
+            foreach (int id in _query)
+            {
+                Vector3 position = map.instances[id].position;
+                if (_objects[id].activeSelf && area.Contains(new Vector2(position.x, position.z), margin))
+                    results.Add(id);
+            }
+        }
+
+        public void SetRemoved(int id, bool removed)
+        {
+            // Una partida puede venir de una versión del mundo con más plantas.
+            if (id >= 0 && id < _objects.Length)
+                _objects[id].SetActive(!removed);
+        }
+
+        public bool IsRemoved(int id) => !_objects[id].activeSelf;
     }
 }

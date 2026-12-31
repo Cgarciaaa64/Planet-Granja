@@ -1,43 +1,15 @@
 using System.Collections;
 using ImperioAnimal.CameraSystem;
-using ImperioAnimal.Game;
 using ImperioAnimal.World;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace ImperioAnimal.Tests.PlayMode
 {
-    /// <summary>Carga la escena real y la maneja con teclado y ratón simulados.</summary>
-    public sealed class WorldSceneTests : InputTestFixture
+    public sealed class WorldSceneTests : GameSceneFixture
     {
-        Keyboard _keyboard;
-        Mouse _mouse;
-        GameBootstrap _game;
-
-        CameraRig Rig => _game.CameraRig.Rig;
-
-        IEnumerator LoadWorld()
-        {
-            _keyboard = InputSystem.AddDevice<Keyboard>();
-            _mouse = InputSystem.AddDevice<Mouse>();
-            Set(_mouse.position, new Vector2(Screen.width * 0.5f, Screen.height * 0.6f));
-            yield return SceneManager.LoadSceneAsync("World", LoadSceneMode.Single);
-            yield return null;
-            yield return null;
-            _game = Object.FindAnyObjectByType<GameBootstrap>();
-            Assert.That(_game, Is.Not.Null);
-        }
-
-        // Los eventos se encolan y los procesa el siguiente fotograma, igual que con un dispositivo real.
-        static IEnumerator Frames(int count)
-        {
-            for (int i = 0; i < count; i++)
-                yield return null;
-        }
-
         [UnityTest]
         public IEnumerator Scene_LoadsCompleteWorld()
         {
@@ -50,6 +22,19 @@ namespace ImperioAnimal.Tests.PlayMode
             var sampler = new TerrainSampler(world.Definition);
             foreach (Vector2 p in new[] { new Vector2(70f, -40f), new Vector2(-255.99f, 100f), new Vector2(256.01f, -300f), new Vector2(-230f, 0f) })
                 Assert.That(world.GetHeight(p.x, p.y), Is.EqualTo(sampler.Height(p.x, p.y)).Within(0.35f), p.ToString());
+        }
+
+        [UnityTest]
+        public IEnumerator Interface_UsesThePrebuiltFont()
+        {
+            yield return LoadWorld();
+            var documents = Object.FindObjectsByType<UIDocument>();
+            Assert.That(documents.Length, Is.EqualTo(2));
+            foreach (var document in documents)
+            {
+                document.rootVisualElement.Query<TextElement>().ForEach(text =>
+                    Assert.That(text.resolvedStyle.unityFontDefinition.fontAsset?.name, Is.EqualTo("InterfaceFont"), $"{document.name}: «{text.text}»"));
+            }
         }
 
         [UnityTest]

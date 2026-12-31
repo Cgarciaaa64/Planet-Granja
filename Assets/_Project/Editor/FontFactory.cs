@@ -12,7 +12,8 @@ namespace ImperioAnimal.Editor
 {
     /// <summary>
     /// Fuente con todas las letras dibujadas de antemano. La fuente dinámica por defecto las crea durante
-    /// la partida y, de forma intermitente, dejaba huecos en el texto del juego compilado.
+    /// la partida y, de forma intermitente, dejaba huecos en el texto del juego compilado. Requiere el
+    /// generador de texto clásico, que se activa en GameMenu.uss.
     /// </summary>
     static class FontFactory
     {
@@ -22,7 +23,7 @@ namespace ImperioAnimal.Editor
         {
             if (AssetDatabase.LoadAssetAtPath<FontAsset>(Path) != null)
                 return;
-            var source = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); // Liberation Sans, licencia OFL
+            Font source = Paths.Load<Font>(Paths.Root + "/Fonts/Inter-Regular.ttf"); // Licencia OFL: se puede distribuir
             FontAsset font = FontAsset.CreateFontAsset(source, 64, 7, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
             string characters = new string(Enumerable.Range(32, 95).Concat(Enumerable.Range(161, 95)).Select(i => (char)i).ToArray()) + "–—‘’“”•…€";
             if (!font.TryAddCharacters(characters, out string missing))

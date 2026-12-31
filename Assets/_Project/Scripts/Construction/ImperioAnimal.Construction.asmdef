@@ -1,0 +1,7 @@
+{
+    "name": "ImperioAnimal.Construction",
+    "rootNamespace": "ImperioAnimal.Construction",
+    "references": ["ImperioAnimal.Core","Unity.InputSystem"],
+    "includePlatforms": [],
+    "autoReferenced": false
+}

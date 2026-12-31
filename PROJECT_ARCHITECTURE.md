@@ -29,8 +29,9 @@ No se usan paquetes de pago ni de terceros. DOTS/Entities, Cinemachine y Netcode
 ```
 Core  <──  World        (terreno, agua, vegetación, ambiente)
 Core  <──  CameraSystem (cámara libre)
-UI                      (menú y ayuda; no conoce al resto)
-Game        → une todos los anteriores (GameBootstrap)
+Core  <──  Construction (estado, reglas, historial, vistas y herramienta)
+UI                      (menú, ayuda y panel de construcción; no conoce al resto)
+Game        → une todos los anteriores (GameBootstrap) y guarda la partida
 Diagnostics → recorrido automático de capturas y rendimiento
 Editor      → generación del mundo, configuración y compilación (no va en el juego)
 Tests       → EditMode y PlayMode
@@ -57,20 +58,39 @@ El mundo se **genera en el editor** (`Imperio Animal > Regenerar mundo`) y se gu
 ### Recursos provisionales
 Texturas, árboles, hierba y rocas se generan por código. Son sustituibles: basta cambiar los prefabs de `VegetationSpawner` y las capas de terreno por modelos definitivos.
 
+## 4 bis. Fase 2: construcción **[existe]**
+
+```
+ConstructionTool (ratón y teclado) ─┐
+BuildPanel → ConstructionHud ───────┴→ ConstructionSession → ConstructionState → ConstructionView
+                                        (valida, historial)    (datos)             (objetos, árboles, hierba)
+```
+
+- **`BuildableDefinition`**: ficha de cada pieza (tipo, huella, desnivel admitido, modelo). `BuildableCatalog` las reúne. Añadir una pieza no requiere código.
+- **`PlacedRecord`**: una pieza construida, como dato puro con identificador estable. Es lo que se guarda.
+- **`ConstructionSession`**: única puerta para modificar lo construido. La usan igual el jugador, las pruebas y la granja de muestra; en la Fase 12 la usará el servidor.
+- **`ConstructionChange`**: cambio atómico y reversible (piezas quitadas, piezas añadidas, vegetación retirada). Un solo tipo cubre colocar, mover, eliminar y abrir puertas, y su inverso es el paso de deshacer.
+- **`PlacementRules`**: decide si algo cabe, sin modificar nada. `SpatialGrid` evita comparar con todo el mapa.
+- **`ConstructionView`**: refleja el estado en la escena. Es sustituible y la lógica no depende de ella.
+- **`IVegetation` / `IGroundCover`**: `Construction` retira árboles y hierba sin conocer el módulo `World`.
+- **Partidas**: `GameSave` (versión, mundo y construcción) en JSON, en `%USERPROFILE%/AppData/LocalLow/Imperio Animal/Imperio Animal/Partidas`. Se escribe en un archivo temporal y se sustituye al final.
+
+Para la Fase 3, las vallas cerradas y las puertas abiertas ya están disponibles como segmentos en `ConstructionState`.
+
 ## 5. Datos del juego **[previsto]**
 
 Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **estado** (C# puro, uno por individuo, se guarda) + **vista** (GameObject, opcional).
 
 | Dominio | Definición | Estado | Fase |
 |---|---|---|---|
-| Edificios | `BuildingDefinition`: prefab, tamaño, coste, materiales | id, definición, posición, giro, escala, conservación | 2 |
+| Edificios **[existe]** | `BuildableDefinition` (el coste llegará en la Fase 4) | `PlacedRecord` | 2 |
 | Animales | `SpeciesDefinition`: necesidades, crecimiento, productos, hábitat | id, especie, edad, sexo, peso, necesidades, salud, genes, parentesco | 3 y 5 |
 | Recursos | `ResourceDefinition`: unidad, caducidad, precio base | cantidad y calidad por almacén | 4 |
 | Trabajadores | `ProfessionDefinition`: tareas y habilidades | id, habilidades, salario, zona, tarea actual | 6 |
 
 - **Identificadores**: enteros estables, nunca referencias a objetos de Unity. Los necesitan el guardado y la red.
-- **Guardado**: instantánea versionada de los estados + semilla del mundo + diferencias (árboles retirados, terreno editado). Entra con la Fase 2, cuando haya algo que guardar.
-- **Cambios del mundo mediante comandos** (`PlaceBuilding`, `SellMilk`…) validados en un solo sitio. Hoy sirven para deshacer; en la Fase 12, para que los valide el servidor.
+- **Guardado**: instantánea versionada de los estados + semilla del mundo + diferencias (árboles retirados, terreno editado). Construcción y árboles retirados ya se guardan.
+- **Cambios del mundo mediante órdenes** validadas en un solo sitio, como hace `ConstructionSession`. Hoy sirven para deshacer; en la Fase 12, para que los valide el servidor.
 
 ## 6. Simulación por niveles **[previsto · Fase 3, optimización en Fase 11]**
 

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29231232ad983354da0bf997947f7e99, type: 3}
+  m_Name: drinker
+  m_EditorClassIdentifier: ImperioAnimal.Construction::ImperioAnimal.Construction.BuildableDefinition
+  id: drinker
+  displayName: Bebedero
+  kind: 0
+  category: 1
+  icon: {fileID: 2800000, guid: de0002db2597f0242889a8cdaa4a0d7a, type: 3}
+  prefab: {fileID: 4832953757543709935, guid: b34894ef7b648ab43924ab721f34b2a6, type: 3}
+  pathMaterial: {fileID: 0}
+  footprint: {x: 2.2, y: 0.9}
+  width: 0.2
+  sectionLength: 3
+  maxHeightDifference: 0.45
+  clearMargin: 0.6

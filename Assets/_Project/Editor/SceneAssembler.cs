@@ -1,4 +1,5 @@
 using ImperioAnimal.CameraSystem;
+using ImperioAnimal.Construction;
 using ImperioAnimal.Diagnostics;
 using ImperioAnimal.Game;
 using ImperioAnimal.UI;
@@ -16,14 +17,15 @@ namespace ImperioAnimal.Editor
     /// <summary>Monta la escena jugable a partir de los recursos generados.</summary>
     static class SceneAssembler
     {
-        public static void Assemble(WorldDefinition definition, TerrainData[] tiles, VegetationMap vegetation)
+        public static void Assemble(WorldDefinition definition, TerrainData[] tiles, VegetationMap vegetation, BuildableCatalog catalog)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var input = Paths.Load<InputActionAsset>(Paths.InputActions);
 
             WorldRuntime world = CreateWorld(definition, tiles);
             CreateWater(definition);
-            new GameObject("Vegetation").AddComponent<VegetationSpawner>().Configure(vegetation);
+            var spawner = new GameObject("Vegetation").AddComponent<VegetationSpawner>();
+            spawner.Configure(vegetation);
             CreateLighting();
 
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -38,17 +40,33 @@ namespace ImperioAnimal.Editor
             var rig = cameraObject.AddComponent<CameraRigController>();
             rig.Configure(Paths.LoadOrCreate<CameraRigSettings>(Paths.CameraSettings), input);
 
-            var menuObject = new GameObject("Interface");
-            menuObject.SetActive(false);
-            var document = menuObject.AddComponent<UIDocument>();
-            document.panelSettings = CreatePanelSettings();
-            document.visualTreeAsset = Paths.Load<VisualTreeAsset>(Paths.Root + "/UI/GameMenu.uxml");
-            var menu = menuObject.AddComponent<GameMenu>();
+            PanelSettings panel = CreatePanelSettings();
+            BuildPanel buildPanel = CreateInterface<BuildPanel>("Build Panel", panel, "BuildPanel.uxml", 0);
+            GameMenu menu = CreateInterface<GameMenu>("Interface", panel, "GameMenu.uxml", 10);
             menu.Configure(input);
-            menuObject.SetActive(true);
 
-            new GameObject("Game").AddComponent<GameBootstrap>().Configure(world, rig, menu);
-            new GameObject("Diagnostics").AddComponent<CaptureTour>().Configure(rig);
+            var construction = new GameObject("Construction");
+            var view = construction.AddComponent<ConstructionView>();
+            var tool = construction.AddComponent<ConstructionTool>();
+            tool.Configure(input,
+                ConstructionFactory.Ghost("GhostValid", new Color(0.35f, 0.95f, 0.4f, 0.42f), 0.5f),
+                ConstructionFactory.Ghost("GhostInvalid", new Color(1f, 0.22f, 0.15f, 0.5f), 0.5f),
+                ConstructionFactory.Ghost("Highlight", new Color(1f, 0.93f, 0.55f, 0.16f), 0.75f));
+
+            var game = new GameObject("Game").AddComponent<GameBootstrap>();
+            game.Configure(new GameBootstrap.References
+            {
+                world = world,
+                vegetation = spawner,
+                groundCover = world.gameObject.AddComponent<GroundCover>(),
+                cameraRig = rig,
+                menu = menu,
+                buildPanel = buildPanel,
+                catalog = catalog,
+                constructionView = view,
+                constructionTool = tool,
+            });
+            new GameObject("Diagnostics").AddComponent<CaptureTour>().Configure(game);
 
             EditorSceneManager.SaveScene(scene, Paths.Scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Paths.Scene, true) };
@@ -134,6 +152,17 @@ namespace ImperioAnimal.Editor
             var volume = new GameObject("PostProcess").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = ProjectConfigurator.PostProcess;
+        }
+
+        static T CreateInterface<T>(string name, PanelSettings panel, string layout, int order) where T : Component
+        {
+            var host = new GameObject(name);
+            var document = host.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = Paths.Load<VisualTreeAsset>($"{Paths.Root}/UI/{layout}");
+            document.sortingOrder = order;
+            host.AddComponent<InterfaceFont>().Configure(Paths.Load<UnityEngine.TextCore.Text.FontAsset>(FontFactory.Path));
+            return host.AddComponent<T>();
         }
 
         static PanelSettings CreatePanelSettings()

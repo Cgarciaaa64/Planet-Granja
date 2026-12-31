@@ -110,10 +110,11 @@ namespace ImperioAnimal.Editor
             return prefab;
         }
 
-        static Material Foliage(string name, string texture, Color tint, Color variation, float cutoff, float translucency, CullMode cull)
+        public static Material Foliage(string name, string texture, Color tint, Color variation, float cutoff, float translucency, CullMode cull)
         {
             var material = new Material(Paths.Load<Shader>(Paths.Root + "/Shaders/Foliage.shader")) { enableInstancing = true };
-            material.SetTexture("_BaseMap", Paths.Load<Texture2D>(TextureFactory.PathOf(texture)));
+            if (texture != null)
+                material.SetTexture("_BaseMap", Paths.Load<Texture2D>(TextureFactory.PathOf(texture)));
             material.SetColor("_BaseColor", tint);
             material.SetColor("_VariationColor", variation);
             material.SetFloat("_Cutoff", cutoff);

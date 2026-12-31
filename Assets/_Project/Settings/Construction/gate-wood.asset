@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29231232ad983354da0bf997947f7e99, type: 3}
+  m_Name: gate-wood
+  m_EditorClassIdentifier: ImperioAnimal.Construction::ImperioAnimal.Construction.BuildableDefinition
+  id: gate-wood
+  displayName: Puerta de madera
+  kind: 2
+  category: 2
+  icon: {fileID: 2800000, guid: da50f388970620a4ebe4be08307ce109, type: 3}
+  prefab: {fileID: 1162273139511523561, guid: fefcbbd15b99cda4996989798b7cf8bd, type: 3}
+  pathMaterial: {fileID: 0}
+  footprint: {x: 1, y: 1}
+  width: 0.2
+  sectionLength: 3
+  maxHeightDifference: 1
+  clearMargin: 0.6

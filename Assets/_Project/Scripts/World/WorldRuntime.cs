@@ -15,6 +15,7 @@ namespace ImperioAnimal.World
 
         public WorldDefinition Definition => definition;
         public int TileCount => tiles.Length;
+        public Terrain GetTile(int index) => tiles[index];
         public Rect PlayableArea => definition.PlayableArea;
         public float WaterLevel => definition.waterLevel;
 
