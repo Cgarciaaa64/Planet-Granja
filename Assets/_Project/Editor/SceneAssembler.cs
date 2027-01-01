@@ -2,6 +2,7 @@ using ImperioAnimal.Animals;
 using ImperioAnimal.CameraSystem;
 using ImperioAnimal.Construction;
 using ImperioAnimal.Diagnostics;
+using ImperioAnimal.Economy;
 using ImperioAnimal.Game;
 using ImperioAnimal.UI;
 using ImperioAnimal.World;
@@ -52,6 +53,7 @@ namespace ImperioAnimal.Editor
             PanelSettings panel = CreatePanelSettings();
             BuildPanel buildPanel = CreateInterface<BuildPanel>("Build Panel", panel, "BuildPanel.uxml", 0);
             AnimalPanel animalPanel = CreateInterface<AnimalPanel>("Animal Panel", panel, "AnimalPanel.uxml", 1);
+            EconomyPanel economyPanel = CreateInterface<EconomyPanel>("Economy Panel", panel, "EconomyPanel.uxml", 2);
             GameMenu menu = CreateInterface<GameMenu>("Interface", panel, "GameMenu.uxml", 10);
             menu.Configure(input);
 
@@ -86,6 +88,8 @@ namespace ImperioAnimal.Editor
                 simulationSettings = Paths.LoadOrCreate<SimulationSettings>(CowFactory.SettingsPath),
                 herdView = herdView,
                 animalTool = animalTool,
+                economyPanel = economyPanel,
+                economySettings = Paths.Load<EconomySettings>(EconomyFactory.SettingsPath),
             });
             new GameObject("Diagnostics").AddComponent<CaptureTour>().Configure(game);
 

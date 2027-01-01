@@ -81,13 +81,19 @@ namespace ImperioAnimal.Diagnostics
 
             var report = new StringBuilder();
             if (stops == FarmStops)
+            {
+                game.Business.Ledger.Record(5000000, Economy.MoneyCategory.Construction);
                 report.AppendLine(SampleFarm.Build(game.Construction, game.Animals));
+            }
             report.AppendLine($"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {Screen.width}x{Screen.height}");
             for (int s = 0; s < count; s++)
             {
                 Stop stop = stops[s];
                 if (stop.name == "15_panel")
+                {
                     game.BuildPanel.SetOpen(true);
+                    game.EconomyPanel.SetOpen(true);
+                }
                 CameraRig.Rig.SetTarget(new CameraRigState
                 {
                     Focus = new Vector3(stop.focus.x, 0f, stop.focus.y),

@@ -1,7 +1,7 @@
 {
     "name": "ImperioAnimal.Diagnostics",
     "rootNamespace": "ImperioAnimal.Diagnostics",
-    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.Construction","ImperioAnimal.UI","ImperioAnimal.Game","ImperioAnimal.Animals"],
+    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.Construction","ImperioAnimal.UI","ImperioAnimal.Game","ImperioAnimal.Animals","ImperioAnimal.Economy"],
     "includePlatforms": [],
     "autoReferenced": false
 }

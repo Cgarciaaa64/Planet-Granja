@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ImperioAnimal.Animals;
 using ImperioAnimal.Core;
+using ImperioAnimal.Economy;
 using ImperioAnimal.UI;
 using UnityEngine;
 
@@ -14,17 +15,22 @@ namespace ImperioAnimal.Game
         static readonly float[] Speeds = { 0f, 1f, 3f };
 
         readonly AnimalSimulation _simulation;
+        readonly FarmBusiness _business;
         readonly AnimalTool _tool;
         readonly SimulationClock _clock;
         readonly AnimalPanel _panel;
         readonly BuildPanel _build;
         readonly List<HerdRow> _rows = new List<HerdRow>();
         readonly HashSet<int> _warned = new HashSet<int>();
+        readonly HashSet<int> _warnedFull = new HashSet<int>();
+        int _sellConfirmation;
+        float _sellConfirmationUntil;
         float _next, _speedBeforePause = 1f;
 
-        public AnimalHud(AnimalSimulation simulation, AnimalTool tool, SimulationClock clock, AnimalPanel panel, BuildPanel build)
+        public AnimalHud(AnimalSimulation simulation, FarmBusiness business, AnimalTool tool, SimulationClock clock, AnimalPanel panel, BuildPanel build)
         {
             _simulation = simulation;
+            _business = business;
             _tool = tool;
             _clock = clock;
             _panel = panel;
@@ -33,6 +39,9 @@ namespace ImperioAnimal.Game
             panel.RowClicked += OnRowClicked;
             panel.FocusClicked += OnFocusClicked;
             panel.MoveClicked += tool.BeginMovingSelected;
+            panel.MilkClicked += OnMilkClicked;
+            panel.MilkAllClicked += OnMilkAllClicked;
+            panel.SellClicked += OnSellClicked;
             tool.Changed += RefreshNow;
             tool.Rejected += OnRejected;
             clock.SpeedChanged += RefreshNow;
@@ -48,6 +57,9 @@ namespace ImperioAnimal.Game
             _panel.RowClicked -= OnRowClicked;
             _panel.FocusClicked -= OnFocusClicked;
             _panel.MoveClicked -= _tool.BeginMovingSelected;
+            _panel.MilkClicked -= OnMilkClicked;
+            _panel.MilkAllClicked -= OnMilkAllClicked;
+            _panel.SellClicked -= OnSellClicked;
             _tool.Changed -= RefreshNow;
             _tool.Rejected -= OnRejected;
             _clock.SpeedChanged -= RefreshNow;
@@ -83,13 +95,18 @@ namespace ImperioAnimal.Game
             _panel.SetSpeed(Array.IndexOf(Speeds, _clock.Speed));
 
             _rows.Clear();
+            float milk = 0f;
             foreach (Animal animal in _simulation.Animals)
             {
                 string problem = ProblemOf(animal);
-                _rows.Add(new HerdRow { Id = animal.id, Name = animal.name, Status = problem ?? Describe(animal), Alert = problem != null });
+                _rows.Add(new HerdRow { Id = animal.id, Name = animal.name, Status = problem ?? (IsFull(animal) ? "Ubre llena: hay que ordeñarla" : Describe(animal)), Alert = problem != null });
                 Warn(animal, problem);
+                WarnFull(animal);
+                milk += animal.vitals.milk;
             }
             _panel.SetHerd(_rows, _tool.SelectedId);
+            bool noSpace = _business.Inventory.SpaceFor(_business.Milk) < 0.1f;
+            _panel.SetMilkAll(_rows.Count == 0 ? null : noSpace ? "Almacén de leche lleno" : $"Ordeñar a todas ({milk:F0} L)", !noSpace && milk >= 1f);
             _panel.SetAnimal(_simulation.TryGet(_tool.SelectedId, out Animal selected) ? CardFor(selected) : (AnimalCard?)null);
         }
 
@@ -102,6 +119,49 @@ namespace ImperioAnimal.Game
                 _build.ShowToast($"{animal.name}: {char.ToLower(problem[0])}{problem.Substring(1)}");
         }
 
+        bool IsFull(Animal animal) => animal.vitals.milk >= _simulation.DefinitionOf(animal).milkCapacity - 0.01f;
+
+        void WarnFull(Animal animal)
+        {
+            if (!IsFull(animal))
+                _warnedFull.Remove(animal.id);
+            else if (_warnedFull.Add(animal.id))
+                _build.ShowToast($"{animal.name} tiene la ubre llena y ha dejado de producir");
+        }
+
+        void OnMilkClicked() => ReportMilk(_business.MilkAnimal(_tool.SelectedId));
+
+        void OnMilkAllClicked() => ReportMilk(_business.MilkAll());
+
+        void ReportMilk(float liters)
+        {
+            bool full = _business.Inventory.SpaceFor(_business.Milk) < 0.1f;
+            string text = full ? "El almacén de leche está lleno: vende o construye un tanque" : "Leche recogida";
+            _build.ShowToast(liters >= 0.05f ? $"+{liters:F1} L. {text}" : text);
+            RefreshNow();
+        }
+
+        /// <summary>Vender un animal no se puede deshacer: pide un segundo clic.</summary>
+        void OnSellClicked()
+        {
+            if (!_simulation.TryGet(_tool.SelectedId, out Animal animal))
+                return;
+            if (_sellConfirmation == animal.id && Time.unscaledTime < _sellConfirmationUntil)
+            {
+                _sellConfirmation = 0;
+                _build.ShowToast($"{animal.name} vendida: {Money.Signed(_business.SellAnimal(animal.id))}");
+                _tool.Select(0);
+            }
+            else
+            {
+                _sellConfirmation = animal.id;
+                _sellConfirmationUntil = Time.unscaledTime + 4f;
+            }
+            RefreshNow();
+        }
+
+        bool IsConfirming(Animal animal) => _sellConfirmation == animal.id && Time.unscaledTime < _sellConfirmationUntil;
+
         AnimalCard CardFor(Animal animal)
         {
             SpeciesDefinition species = _simulation.DefinitionOf(animal);
@@ -112,6 +172,9 @@ namespace ImperioAnimal.Game
                 Name = animal.name,
                 Description = $"{species.displayName} {species.breed.ToLower()}  ·  {(animal.female ? "hembra" : "macho")}\n{years} años  ·  {animal.weight:F0} kg",
                 Activity = ProblemOf(animal) ?? Describe(animal),
+                MilkLabel = _business.Inventory.SpaceFor(_business.Milk) < 0.1f ? "Almacén de leche lleno" : $"Ordeñar ({v.milk:F1} L)",
+                CanMilk = v.milk >= 0.5f && _business.Inventory.SpaceFor(_business.Milk) >= 0.1f,
+                SellLabel = IsConfirming(animal) ? "¿Seguro? Pulsa otra vez" : $"Vender ({Money.Text(_business.ResaleValue(animal))})",
                 Bars = new[]
                 {
                     Percent("Alimento", v.food),

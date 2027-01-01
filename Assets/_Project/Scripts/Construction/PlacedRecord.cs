@@ -39,6 +39,8 @@ namespace ImperioAnimal.Construction
         public PlacedRecord[] Added = Array.Empty<PlacedRecord>();
         public int[] ClearedVegetation = Array.Empty<int>();
         public int[] RestoredVegetation = Array.Empty<int>();
+        /// <summary>Céntimos que cobra (negativo) o devuelve (positivo).</summary>
+        public long Money;
 
         public ConstructionChange Inverse() => new ConstructionChange
         {
@@ -46,6 +48,7 @@ namespace ImperioAnimal.Construction
             Added = Removed,
             ClearedVegetation = RestoredVegetation,
             RestoredVegetation = ClearedVegetation,
+            Money = -Money,
         };
     }
 }

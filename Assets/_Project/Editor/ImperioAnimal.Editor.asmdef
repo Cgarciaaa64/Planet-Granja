@@ -1,7 +1,7 @@
 {
     "name": "ImperioAnimal.Editor",
     "rootNamespace": "ImperioAnimal.Editor",
-    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.UI","ImperioAnimal.Game","ImperioAnimal.Construction","ImperioAnimal.Animals","ImperioAnimal.Diagnostics","Unity.InputSystem","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.GPUDriven.Runtime","Unity.RenderPipelines.Universal.Runtime","UnityEditor.TestRunner","UnityEngine.TestRunner"],
+    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.UI","ImperioAnimal.Game","ImperioAnimal.Construction","ImperioAnimal.Animals","ImperioAnimal.Economy","ImperioAnimal.Diagnostics","Unity.InputSystem","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.GPUDriven.Runtime","Unity.RenderPipelines.Universal.Runtime","UnityEditor.TestRunner","UnityEngine.TestRunner"],
     "includePlatforms": ["Editor"],
     "autoReferenced": false
 }

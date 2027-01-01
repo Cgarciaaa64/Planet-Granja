@@ -1,0 +1,38 @@
+.money {
+    position: absolute; left: 372px; top: 20px; width: 210px; height: 52px; margin: 0; padding: 4px 16px;
+    align-items: flex-start; justify-content: center;
+    background-color: rgba(18, 30, 24, 0.84); border-width: 0; border-radius: 10px;
+}
+.money:hover { background-color: rgba(46, 66, 54, 0.95); }
+.money.active { background-color: rgba(72, 98, 48, 0.95); }
+.money-balance { margin: 0; padding: 0; font-size: 18px; color: rgb(240, 244, 232); }
+.money-balance.debt { color: rgb(240, 128, 96); }
+.money-today { margin: 0; padding: 0; font-size: 12px; color: rgb(190, 202, 184); }
+.accounts { position: absolute; left: 372px; top: 82px; width: 700px; }
+.header { flex-direction: row; justify-content: space-between; align-items: center; }
+.columns { flex-direction: row; }
+.column { width: 310px; }
+.column.right { margin-left: 40px; }
+.section { margin: 14px 0 4px 0; padding: 0; font-size: 15px; color: rgb(214, 226, 150); }
+.section.first { margin-top: 14px; }
+.line { margin: 0; padding: 0; font-size: 14px; color: rgb(236, 240, 230); }
+.note { margin: 4px 0 0 0; padding: 0; font-size: 12px; color: rgb(190, 202, 184); white-space: normal; }
+.track { height: 8px; margin-top: 5px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.12); }
+.fill { height: 8px; border-radius: 4px; background-color: rgb(228, 232, 224); }
+.fill.hay { background-color: rgb(212, 176, 84); }
+.buttons { flex-direction: row; align-items: center; margin-top: 8px; }
+.small {
+    height: 32px; margin: 0 6px 0 0; padding: 0 12px; font-size: 13px;
+    color: rgb(236, 240, 230); background-color: rgb(46, 66, 54); border-width: 0; border-radius: 6px;
+}
+.small:hover { background-color: rgb(62, 88, 72); }
+.small:disabled { opacity: 0.4; }
+.small.strong { background-color: rgb(92, 128, 52); }
+.small.strong:hover { background-color: rgb(110, 150, 64); }
+.small.square { width: 34px; padding: 0; font-size: 18px; }
+.price { width: 110px; margin: 0 6px 0 0; font-size: 15px; color: rgb(240, 244, 232); -unity-text-align: middle-center; }
+.entry { flex-direction: row; justify-content: space-between; margin-bottom: 2px; }
+.entry-name { margin: 0; padding: 0; font-size: 13px; color: rgb(214, 222, 208); }
+.entry-value { margin: 0; padding: 0; font-size: 13px; color: rgb(160, 206, 108); }
+.entry-value.negative { color: rgb(236, 140, 108); }
+.entry.total { margin-top: 4px; padding-top: 4px; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.2); }

@@ -1,0 +1,52 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="GameMenu.uss" />
+    <Style src="EconomyPanel.uss" />
+    <ui:VisualElement class="screen" picking-mode="Ignore">
+        <ui:Button name="accounts-toggle" class="money" focusable="false">
+            <ui:Label name="balance" class="money-balance" picking-mode="Ignore" />
+            <ui:Label name="today" class="money-today" picking-mode="Ignore" />
+        </ui:Button>
+        <ui:VisualElement name="accounts" class="panel accounts hidden">
+            <ui:VisualElement class="header">
+                <ui:Label text="Cuentas de la granja" class="title" />
+                <ui:Button name="accounts-close" text="Cerrar" class="small" focusable="false" />
+            </ui:VisualElement>
+            <ui:VisualElement class="columns">
+                <ui:VisualElement class="column">
+                    <ui:Label text="Leche" class="section" />
+                    <ui:Label name="milk-stock" class="line" />
+                    <ui:VisualElement class="track"><ui:VisualElement name="milk-fill" class="fill" /></ui:VisualElement>
+                    <ui:Label name="milk-price" class="note" />
+                    <ui:VisualElement class="buttons">
+                        <ui:Button name="sell-some" text="Vender 10 L" class="small" focusable="false" />
+                        <ui:Button name="sell-all" text="Vender todo" class="small strong" focusable="false" />
+                    </ui:VisualElement>
+
+                    <ui:Label text="Tienda" class="section" />
+                    <ui:Label name="shop-state" class="line" />
+                    <ui:VisualElement name="shop-controls" class="buttons">
+                        <ui:Button name="price-down" text="−" class="small square" focusable="false" />
+                        <ui:Label name="shop-price" class="price" />
+                        <ui:Button name="price-up" text="+" class="small square" focusable="false" />
+                    </ui:VisualElement>
+                    <ui:Label name="shop-demand" class="note" />
+
+                    <ui:Label text="Forraje" class="section" />
+                    <ui:Label name="hay-stock" class="line" />
+                    <ui:VisualElement class="track"><ui:VisualElement name="hay-fill" class="fill hay" /></ui:VisualElement>
+                    <ui:VisualElement class="buttons">
+                        <ui:Button name="buy-some" class="small" focusable="false" />
+                        <ui:Button name="buy-more" class="small" focusable="false" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="column right">
+                    <ui:Label text="Hoy" class="section first" />
+                    <ui:VisualElement name="today-rows" />
+                    <ui:Label name="due" class="note" />
+                    <ui:Label text="Últimos días" class="section" />
+                    <ui:VisualElement name="day-rows" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

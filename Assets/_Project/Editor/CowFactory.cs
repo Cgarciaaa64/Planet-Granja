@@ -73,7 +73,11 @@ namespace ImperioAnimal.Editor
                 iconMaterial.enableInstancing = false;
                 iconMaterial.SetFloat("_Seed", 4f);
                 foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
                     renderer.sharedMaterial = iconMaterial;
+                    // Sin el margen de la animación, para que llene el icono.
+                    renderer.localBounds = new Bounds(new Vector3(0f, -0.25f, 0.33f), new Vector3(0.7f, 1.6f, 2.7f));
+                }
                 icon = studio.Shoot(model, Quaternion.Euler(12f, 235f, 0f), $"{Folder}/cow_Icon.png");
                 Object.DestroyImmediate(model);
                 Object.DestroyImmediate(iconMaterial);

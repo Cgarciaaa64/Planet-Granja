@@ -29,7 +29,11 @@ MonoBehaviour:
   - Linda
   - Morena
   - Paloma
-  available: 3
+  starterCount: 3
+  maxOwned: 40
+  price: 480
+  resaleShare: 0.6
+  dailyCare: 2
   prefab: {fileID: 2998219576491773144, guid: 2c06c251b25413245a166d49abc5ba49, type: 3}
   farStanding: {fileID: 4300000, guid: 56cc584c57bcc054798ecbf7ffbe67db, type: 2}
   farGrazing: {fileID: 4300000, guid: 6cc76f76fed891a42858af3314da3a3d, type: 2}

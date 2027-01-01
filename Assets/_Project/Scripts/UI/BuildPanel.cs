@@ -13,6 +13,8 @@ namespace ImperioAnimal.UI
         public int Category;
         public Texture2D Icon;
         public bool Unavailable;
+        /// <summary>Precio ya escrito; nulo si no se muestra.</summary>
+        public string Price;
     }
 
     /// <summary>Panel de construcción. Solo dibuja y avisa: no sabe cómo funciona el juego.</summary>
@@ -129,6 +131,12 @@ namespace ImperioAnimal.UI
                 label.AddToClassList("card-name");
                 card.Add(icon);
                 card.Add(label);
+                if (item.Price != null)
+                {
+                    var price = new Label(item.Price) { pickingMode = PickingMode.Ignore };
+                    price.AddToClassList("card-price");
+                    card.Add(price);
+                }
                 _cardRow.Add(card);
                 _cards.Add(id, card);
             }
@@ -160,6 +168,8 @@ namespace ImperioAnimal.UI
             _gate.text = gateLabel ?? string.Empty;
         }
 
+        public void SetDeleteLabel(string text) => _delete.text = text;
+
         /// <param name="info">Contenido de un comedero o bebedero; nulo si no tiene.</param>
         public void SetSelectionInfo(string info, bool canRefill)
         {
@@ -169,12 +179,15 @@ namespace ImperioAnimal.UI
         }
 
         /// <summary>Cambia el texto de una tarjeta y si se puede elegir.</summary>
-        public void SetItemState(string id, string label, bool available)
+        public void SetItemState(string id, string label, string price, bool available)
         {
             var items = new List<BuildItem>(_items);
             int index = items.FindIndex(i => i.Id == id);
             BuildItem item = items[index];
+            if (item.Name == label && item.Price == price && item.Unavailable == !available)
+                return;
             item.Name = label;
+            item.Price = price;
             item.Unavailable = !available;
             items[index] = item;
             _items = items;

@@ -56,6 +56,7 @@ namespace ImperioAnimal.Editor
             TerrainBaker.BakeVegetation(definition, plants);
             ConstructionFactory.CreateAll();
             CowFactory.Create();
+            EconomyFactory.Create();
             SceneAssembler.Assemble();
             AssetDatabase.SaveAssets();
         }

@@ -71,14 +71,14 @@ namespace ImperioAnimal.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Player_PlacesThreeCowsInThePen_AndNoMore()
+        public IEnumerator Player_PlacesTheThreeGiftedCowsInThePen()
         {
             yield return LoadPen();
             yield return PlaceThreeCows();
             Assert.That(_game.Animals.Animals.Count, Is.EqualTo(3));
-            Assert.That(_game.AnimalTool.IsActive, Is.False, "Al colocar la última se suelta la herramienta");
+            Assert.That(_game.AnimalTool.IsActive, Is.False, "Tras las tres gratuitas se suelta la herramienta, para no comprar sin querer");
             Assert.That(_game.HerdView.VisibleBodies, Is.EqualTo(3));
-            Assert.That(_game.BuildPanel.GetComponent<UIDocument>().rootVisualElement.Q<Button>("item-cow").enabledSelf, Is.False);
+            Assert.That(_game.Business.PriceOf(_game.Animals.Species.First()), Is.GreaterThan(0), "La cuarta ya cuesta dinero");
             Assert.That(_game.Construction.State.Records.Any(r => r.definition == "cow"), Is.False);
         }
 

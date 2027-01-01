@@ -54,7 +54,7 @@ namespace ImperioAnimal.Animals
 
         public SpeciesDefinition DefinitionOf(Animal animal) => animal.Definition;
 
-        public int AvailableOf(SpeciesDefinition species) => Mathf.Max(0, species.available - _animals.Count(a => a.species == species.id));
+        public int AvailableOf(SpeciesDefinition species) => Mathf.Max(0, species.maxOwned - _animals.Count(a => a.species == species.id));
 
         /// <summary>¿Puede dejarse aquí un animal?</summary>
         public bool CanStand(Vector2 point, int ignoreId = 0) =>
@@ -95,6 +95,18 @@ namespace ImperioAnimal.Animals
             return true;
         }
 
+        public bool Remove(int id)
+        {
+            if (!TryGet(id, out Animal animal))
+                return false;
+            _behaviour.Release(animal);
+            _animals.Remove(animal);
+            if (FocusedId == id)
+                FocusedId = 0;
+            Removed?.Invoke(animal);
+            return true;
+        }
+
         public bool TryMove(int id, Vector2 position)
         {
             if (!TryGet(id, out Animal animal) || !CanStand(position, id))
@@ -132,9 +144,7 @@ namespace ImperioAnimal.Animals
         {
             foreach (Animal animal in _animals.ToArray())
             {
-                _behaviour.Release(animal);
-                _animals.Remove(animal);
-                Removed?.Invoke(animal);
+                Remove(animal.id);
             }
             Facilities.Restore(snapshot.facilities);
             _nextId = snapshot.nextId;

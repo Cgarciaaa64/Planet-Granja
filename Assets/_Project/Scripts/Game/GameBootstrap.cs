@@ -4,6 +4,7 @@ using ImperioAnimal.Animals;
 using ImperioAnimal.CameraSystem;
 using ImperioAnimal.Construction;
 using ImperioAnimal.Core;
+using ImperioAnimal.Economy;
 using ImperioAnimal.UI;
 using ImperioAnimal.World;
 using UnityEngine;
@@ -32,6 +33,8 @@ namespace ImperioAnimal.Game
             public SimulationSettings simulationSettings;
             public HerdView herdView;
             public AnimalTool animalTool;
+            public EconomyPanel economyPanel;
+            public EconomySettings economySettings;
         }
 
         [SerializeField] References references;
@@ -40,6 +43,7 @@ namespace ImperioAnimal.Game
 
         ConstructionHud _hud;
         AnimalHud _animalHud;
+        EconomyHud _economyHud;
 
         public WorldRuntime World => references.world;
         public VegetationSpawner Vegetation => references.vegetation;
@@ -52,6 +56,8 @@ namespace ImperioAnimal.Game
         public AnimalPanel AnimalPanel => references.animalPanel;
         public ConstructionSession Construction { get; private set; }
         public AnimalSimulation Animals { get; private set; }
+        public EconomyPanel EconomyPanel => references.economyPanel;
+        public FarmBusiness Business { get; private set; }
         public SimulationClock Clock { get; } = new SimulationClock();
 
         /// <summary>Archivo de la partida; las pruebas usan uno propio.</summary>
@@ -75,8 +81,11 @@ namespace ImperioAnimal.Game
             Tool.Initialize(Construction, references.constructionView, World, camera);
             Tool.IsPointerOverUI = Menu.IsPointerOver;
             StartAnimals(camera);
-            _hud = new ConstructionHud(Tool, BuildPanel, Animals, AnimalTool);
-            _animalHud = new AnimalHud(Animals, AnimalTool, Clock, AnimalPanel, BuildPanel);
+            StartBusiness();
+            _hud = new ConstructionHud(Tool, BuildPanel, Animals, AnimalTool, Business);
+            _economyHud = new EconomyHud(Business, Clock, EconomyPanel, BuildPanel);
+            Menu.AccountsToggled += OnAccountsToggled;
+            _animalHud = new AnimalHud(Animals, Business, AnimalTool, Clock, AnimalPanel, BuildPanel);
             _animalHud.FocusRequested += LookAt;
             Menu.PauseToggled += _animalHud.TogglePause;
             Menu.SpeedRequested += _animalHud.SetSpeed;
@@ -105,21 +114,36 @@ namespace ImperioAnimal.Game
             AnimalTool.Changed += OnAnimalToolChanged;
         }
 
+        void StartBusiness()
+        {
+            Business = new FarmBusiness(references.economySettings, Construction.State, Animals);
+            Construction.Wallet = new ConstructionWallet(Business.Ledger);
+            AnimalTool.CanAcquire = Business.CanAcquire;
+            // Tras la dotación inicial, cada compra se decide de una en una.
+            AnimalTool.KeepPlacing = species => Business.PriceOf(species) == 0;
+        }
+
+        void OnAccountsToggled() => EconomyPanel.SetOpen(!EconomyPanel.IsOpen);
+
         void Update()
         {
             if (Animals == null)
                 return;
+            double before = Clock.Hours;
             float seconds = Menu.IsMenuOpen ? 0f : Clock.Advance(Mathf.Min(Time.unscaledDeltaTime, MaxFrameSeconds));
             Animals.Tick(seconds, CameraRig.transform.position);
+            Business.Advance(before, Clock.Hours);
             HerdView.Refresh(seconds);
             _hud.Tick();
             _animalHud.Tick();
+            _economyHud.Tick();
         }
 
         void OnDestroy()
         {
             _hud?.Dispose();
             _animalHud?.Dispose();
+            _economyHud?.Dispose();
             if (Menu == null)
                 return;
             if (BuildPanel != null)
@@ -130,13 +154,14 @@ namespace ImperioAnimal.Game
             Menu.BuildToggled -= OnBuildToggled;
             Menu.SaveRequested -= Save;
             Menu.LoadRequested -= Load;
+            Menu.AccountsToggled -= OnAccountsToggled;
         }
 
         public void Save()
         {
             try
             {
-                SaveFile.Write(SavePath, new GameSave { world = WorldId, construction = Construction.State.Capture(), herd = Animals.Capture(), hours = Clock.Hours });
+                SaveFile.Write(SavePath, new GameSave { world = WorldId, construction = Construction.State.Capture(), herd = Animals.Capture(), hours = Clock.Hours, business = Business.Capture() });
                 BuildPanel.ShowToast("Partida guardada");
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -158,6 +183,9 @@ namespace ImperioAnimal.Game
             // Primero lo construido: los animales necesitan sus comederos.
             int skipped = Construction.Restore(save.construction) + Animals.Restore(save.herd);
             Clock.Restore(save.hours);
+            Business.Restore(save.business, Clock.Day);
+            _hud.RefreshAnimals();
+            _economyHud.RefreshNow();
             BuildPanel.ShowToast(skipped == 0 ? "Partida cargada" : $"Partida cargada; {skipped} elementos ya no existen");
         }
 
@@ -166,6 +194,11 @@ namespace ImperioAnimal.Game
         {
             if (Tool.CancelStep() || AnimalTool.CancelStep())
                 return true;
+            if (EconomyPanel.IsOpen)
+            {
+                EconomyPanel.SetOpen(false);
+                return true;
+            }
             if (!BuildPanel.IsOpen)
                 return false;
             BuildPanel.SetOpen(false);

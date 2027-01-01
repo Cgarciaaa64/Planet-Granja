@@ -31,7 +31,8 @@ Core  <──  World        (terreno, agua, vegetación, ambiente)
 Core  <──  CameraSystem (cámara libre)
 Core  <──  Construction (estado, reglas, historial, vistas y herramienta)
 Core, Construction  <──  Animals (simulación, navegación, animación y vistas)
-UI                      (menú, ayuda, animales y panel de construcción; no conoce al resto)
+Core, Construction, Animals  <──  Economy (dinero, inventario, ventas y gastos)
+UI                      (menú, ayuda, animales, cuentas y panel de construcción; no conoce al resto)
 Game        → une todos los anteriores (GameBootstrap) y guarda la partida
 Diagnostics → recorrido automático de capturas y rendimiento
 Editor      → generación del mundo, configuración y compilación (no va en el juego)
@@ -95,15 +96,24 @@ SimulationClock → AnimalSimulation → AnimalBehaviour (decide y actúa) → V
 - **`SculptedBody`** (editor): modela cuerpos fundiendo volúmenes y calcula malla y pesos. Los modelos definitivos sustituirán el prefab de la ficha.
 - Los animales usan azar propio, sin depender del orden ni de los fotogramas.
 
+## 4 quater. Fase 4: economía **[existe]**
+
+- **`Ledger`**: saldo y movimientos diarios por categoría. Todo el dinero pasa por él, en **céntimos enteros** para no acumular errores de redondeo.
+- **`Inventory`** y **`ResourceDefinition`**: existencias con capacidad. La capacidad es la base más la de cada edificio (`storedResource` y `storageCapacity` en su ficha).
+- **`FarmBusiness`**: reglas del negocio (ordeñar, vender, comprar, tienda, cierre del día), sin interfaz ni escena. `Advance(desde, hasta)` admite cualquier intervalo y cruza medianoches.
+- **`IWallet`** (Core): `ConstructionSession` cobra y devuelve sin conocer la contabilidad. El importe viaja dentro de `ConstructionChange`, así que deshacer y rehacer mueven también el dinero.
+- Los precios están en las fichas de piezas, especies y recursos; los ajustes generales, en `EconomySettings`.
+- Las partidas llevan versión (3). Cada bloque nuevo tiene un valor por defecto para que las anteriores sigan cargando.
+
 ## 5. Datos del juego **[previsto]**
 
 Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **estado** (C# puro, uno por individuo, se guarda) + **vista** (GameObject, opcional).
 
 | Dominio | Definición | Estado | Fase |
 |---|---|---|---|
-| Edificios **[existe]** | `BuildableDefinition` (el coste llegará en la Fase 4) | `PlacedRecord` | 2 |
+| Edificios **[existe]** | `BuildableDefinition` (incluye coste, mantenimiento y almacén) | `PlacedRecord` | 2 |
 | Animales **[existe]** | `SpeciesDefinition`: necesidades, crecimiento, productos, hábitat | id, especie, edad, sexo, peso, necesidades, salud, genes, parentesco | 3 y 5 |
-| Recursos | `ResourceDefinition`: unidad, caducidad, precio base | cantidad y calidad por almacén | 4 |
+| Recursos **[existe]** | `ResourceDefinition`: unidad, capacidad base y precios | cantidad por recurso en `Inventory` | 4 |
 | Trabajadores | `ProfessionDefinition`: tareas y habilidades | id, habilidades, salario, zona, tarea actual | 6 |
 
 - **Identificadores**: enteros estables, nunca referencias a objetos de Unity. Los necesitan el guardado y la red.

@@ -24,6 +24,11 @@ MonoBehaviour:
   sectionLength: 3
   maxHeightDifference: 0.45
   clearMargin: 0.6
+  cost: 70
+  dailyUpkeep: 0
+  storedResource: 
+  storageCapacity: 0
+  isShop: 0
   facility: 2
   capacity: 200
   walls: []

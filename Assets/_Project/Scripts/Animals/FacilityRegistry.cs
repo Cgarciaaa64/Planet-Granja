@@ -47,6 +47,8 @@ namespace ImperioAnimal.Animals
         // Se conserva aunque se elimine la pieza: deshacer devuelve el comedero con lo que tenía.
         readonly Dictionary<int, float> _amounts = new Dictionary<int, float>();
 
+        float _tapLiters;
+
         public FacilityRegistry(ConstructionState construction)
         {
             _construction = construction;
@@ -64,10 +66,18 @@ namespace ImperioAnimal.Animals
 
         public float AmountIn(int id) => _amounts.TryGetValue(id, out float amount) ? amount : 0f;
 
-        public void Refill(int id)
+        public void Fill(int id, float amount)
         {
             if (_facilities.TryGetValue(id, out Facility facility))
-                _amounts[id] = facility.Capacity;
+                _amounts[id] = Mathf.Min(facility.Capacity, AmountIn(id) + amount);
+        }
+
+        /// <summary>Litros gastados por los grifos desde la última lectura. Leer pone el contador a cero.</summary>
+        public float TakeTapReading()
+        {
+            float liters = _tapLiters;
+            _tapLiters = 0f;
+            return liters;
         }
 
         /// <returns>Lo que se ha podido tomar.</returns>
@@ -82,8 +92,11 @@ namespace ImperioAnimal.Animals
         {
             foreach (Facility facility in _facilities.Values)
             {
-                if (facility.Kind == FacilityKind.Drinker)
-                    _amounts[facility.Id] = Mathf.Min(facility.Capacity, AmountIn(facility.Id) + TapLitersPerHour * hours);
+                if (facility.Kind != FacilityKind.Drinker)
+                    continue;
+                float liters = Mathf.Min(facility.Capacity - AmountIn(facility.Id), TapLitersPerHour * hours);
+                _amounts[facility.Id] = AmountIn(facility.Id) + liters;
+                _tapLiters += liters;
             }
         }
 

@@ -1,8 +1,8 @@
 # Imperio Animal: hoja de ruta
 
-**Fase actual:** 3. Primeros animales
-**Estado:** funcional y comprobada el 31/12/2026, salvo la medición de rendimiento, que falta; pendiente de la revisión del responsable
-**Siguiente tarea:** medir el rendimiento con el equipo libre y revisión de la Fase 3 por el responsable del proyecto. La Fase 4 **no empieza sin su autorización**.
+**Fase actual:** 4. Producción y economía
+**Estado:** terminada y comprobada el 01/01/2027; pendiente de la revisión del responsable
+**Siguiente tarea:** revisión de la Fase 4 por el responsable del proyecto. La Fase 5 **no empieza sin su autorización**.
 
 Leyenda: [x] hecho y comprobado · [ ] pendiente
 
@@ -105,20 +105,20 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 - [x] Reloj de la granja con pausa y velocidad rápida
 - [x] Vacas, comederos y hora incluidos en la partida guardada
 
-**Resultado esperado:** tres vacas funcionales en un corral construido por el jugador. **Conseguido: el primer prototipo jugable está completo.**
+**Resultado esperado:** tres vacas funcionales en un corral construido por el jugador. **Conseguido: el primer prototipo jugable está completo.** Autorizada y guardada en git el 01/01/2027.
 
 ### Pruebas realizadas
 - **72 pruebas automáticas superadas**: 51 de lógica y 21 en la escena real.
 - Tres vacas viven dos días en un corral cerrado en cada nivel de detalle: ninguna se sale, ninguna enferma y hacen todas las actividades.
 - Un paso de 24 horas da el mismo resultado que 1.440 de un minuto. La leche producida cerca y lejos difiere menos de un 5 %.
 - Vistas cercana y lejana comprobadas en el juego compilado.
+- Rendimiento medido el 01/01/2027 con el equipo libre, a 1920 × 1080: entre 104 y 223 fps, sin pérdida apreciable respecto a la Fase 2.
 - Coste solo de la simulación, con el equipo ocupado: 2.000 vacas repartidas por el mapa, 1,1 ms por fotograma de media, con picos de hasta 61 ms.
 
 ### Ajustes tras la revisión del responsable
 - 31/12/2026: destellos blancos en las vacas. Un cálculo de brillo se disparaba en los bordes de cascos y patas, y otro en briznas de hierba vistas de canto. Corregidos, con una prueba que revisa todos los píxeles.
 
 ### Limitaciones y errores conocidos
-- **Fotogramas por segundo sin medir**: el equipo estaba ejecutando otro juego y la cifra no sería fiable.
 - Los picos con miles de animales vienen de coincidir muchas decisiones en un fotograma. Con tres vacas no se notan; se repartirán en la Fase 11.
 - La leche se acumula en la ubre (16 L) y ahí se detiene: **ordeñar pertenece a la Fase 4**.
 - El forraje se rellena gratis hasta la Fase 4.
@@ -131,8 +131,36 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 ---
 
 ## Fase 4. Producción y economía
-- [ ] Recogida, almacenes e inventario
-- [ ] Dinero, ventas, primera tienda y gastos
+
+- [x] Ordeño de una vaca o de todas a la vez
+- [x] Inventario de leche y forraje con capacidad; el tanque y el granero la amplían
+- [x] Dinero, con contabilidad por categorías y cierre diario
+- [x] Venta al mayorista, con precio que varía cada día
+- [x] Primera tienda: vende sola de 9:00 a 20:00, con precio a elección del jugador y clientela limitada
+- [x] Gastos: construcción, forraje, agua, cuidados y mantenimiento
+- [x] Compra y venta de vacas; las tres primeras son gratuitas
+- [x] Devolución de la mitad al eliminar una pieza, y del total al deshacer
+- [x] Ventana de cuentas (C) y saldo siempre visible
+- [x] Dinero, existencias y precios incluidos en la partida; las partidas de la Fase 3 siguen cargando
+
+**Resultado esperado:** producir leche con las vacas, venderla y obtener dinero. **Conseguido.**
+
+### Pruebas realizadas
+- **90 pruebas automáticas superadas**: 65 de lógica y 25 en la escena real.
+- Equilibrio simulado durante 30 días con un jugador que atiende la granja cada seis horas: compra la tienda el día 5, nunca entra en números rojos y termina con unos 4.000 €.
+- Granja de muestra con tienda y tanque, a 1920 × 1080: entre 118 y 194 fps.
+- La tienda ingresa lo mismo calculada de una vez o en miles de pasos.
+
+### Limitaciones y errores conocidos
+- Se ordeña pulsando un botón: los trabajadores que lo harán solos llegan en la Fase 6.
+- La tienda atiende a una clientela calculada; los visitantes que caminan y compran son la Fase 8.
+- Solo hay dos recursos (leche y forraje). La leche no caduca y no se transforma en queso ni mantequilla.
+- Los almacenes son comunes: no hay que transportar nada entre edificios hasta que haya vehículos (Fase 7).
+- Con saldo negativo no se puede comprar, pero no hay quiebra ni préstamos.
+- El equilibrio se ha comprobado con 3 vacas, no con un rebaño grande.
+- Límite de 40 vacas.
+
+---
 
 ## Fase 5. Animales avanzados
 - [ ] Ovejas, gallinas, cabras y cerdos
@@ -171,6 +199,7 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 | Ajustar la cámara | Editar `Settings/CameraRigSettings` |
 | Rehacer los modelos construibles | `Imperio Animal > Regenerar piezas construibles` |
 | Añadir una pieza | Crear una `Pieza construible` en `Settings/Construction` y añadirla al catálogo |
+| Ajustar precios y gastos | Editar las fichas de `Settings/Construction`, `Settings/Species` y `Settings/Economy` |
 | Compilar | `Imperio Animal > Compilar para Windows` → `Builds/Windows/ImperioAnimal.exe` |
 | Pasar las pruebas | `Window > General > Test Runner` |
 | Capturas y rendimiento | `ImperioAnimal.exe -ia-tour "C:\carpeta"`; con `-ia-farm`, sobre una granja de muestra |

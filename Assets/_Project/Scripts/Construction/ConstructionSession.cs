@@ -13,6 +13,8 @@ namespace ImperioAnimal.Construction
     public sealed class ConstructionSession
     {
         const int HistoryLimit = 200;
+        /// <summary>Parte del coste que se recupera al eliminar. Deshacer lo devuelve todo.</summary>
+        public const float RefundShare = 0.5f;
         const float MinGateLength = 2f;
         const float MaxGateLength = 5f;
         const float JointRadius = 1.2f;
@@ -23,6 +25,9 @@ namespace ImperioAnimal.Construction
         readonly List<ConstructionChange> _undo = new List<ConstructionChange>();
         readonly List<ConstructionChange> _redo = new List<ConstructionChange>();
         readonly List<int> _plants = new List<int>();
+
+        /// <summary>Quién paga las obras. Sin cartera, construir es gratis.</summary>
+        public IWallet Wallet { get; set; }
 
         public ConstructionSession(BuildableCatalog catalog, IWorldGround ground, IVegetation vegetation)
         {
@@ -36,6 +41,21 @@ namespace ImperioAnimal.Construction
         public PlacementRules Rules { get; }
         public bool CanUndo => _undo.Count > 0;
         public bool CanRedo => _redo.Count > 0;
+
+        /// <summary>Céntimos que cuesta construir estas piezas.</summary>
+        public long CostOf(IReadOnlyList<PlacedRecord> records)
+        {
+            long total = 0;
+            foreach (PlacedRecord record in records)
+                total += CostOf(record);
+            return total;
+        }
+
+        public long RefundFor(int id) => State.TryGet(id, out PlacedRecord record) ? (long)(CostOf(record) * RefundShare) : 0;
+
+        public bool CanAfford(long cents) => Wallet == null || Wallet.CanPay(cents);
+
+        long CostOf(in PlacedRecord record) => (long)Math.Round(State.Catalog.Get(record.definition).cost * 100.0);
 
         public PlacedRecord PlanObject(BuildableDefinition definition, Vector2 position, float yaw)
         {
@@ -82,8 +102,7 @@ namespace ImperioAnimal.Construction
             if (issue != PlacementIssue.None)
                 return issue;
             record.id = id = State.NewId();
-            Execute(Array.Empty<PlacedRecord>(), new[] { record });
-            return PlacementIssue.None;
+            return Execute(Array.Empty<PlacedRecord>(), new[] { record });
         }
 
         public PlacementIssue PlaceLine(BuildableDefinition definition, Vector3 start, Vector3 end)
@@ -96,8 +115,7 @@ namespace ImperioAnimal.Construction
             PlacedRecord[] records = sections.ToArray();
             for (int i = 0; i < records.Length; i++)
                 records[i].id = State.NewId();
-            Execute(Array.Empty<PlacedRecord>(), records);
-            return PlacementIssue.None;
+            return Execute(Array.Empty<PlacedRecord>(), records);
         }
 
         public PlacementIssue CheckGate(int fenceId)
@@ -119,8 +137,7 @@ namespace ImperioAnimal.Construction
             record.definition = gate.id;
             record.open = false;
             record.id = id = State.NewId();
-            Execute(new[] { fence }, new[] { record });
-            return PlacementIssue.None;
+            return Execute(new[] { fence }, new[] { record });
         }
 
         /// <summary>
@@ -184,8 +201,7 @@ namespace ImperioAnimal.Construction
             int fence = FindFenceBetween(record.start, record.end);
             PlacedRecord[] replaced = State.TryGet(fence, out PlacedRecord section) ? new[] { section } : Array.Empty<PlacedRecord>();
             record.id = id = State.NewId();
-            Execute(replaced, new[] { record });
-            return PlacementIssue.None;
+            return Execute(replaced, new[] { record });
         }
 
         public bool ToggleGate(int id)
@@ -207,8 +223,7 @@ namespace ImperioAnimal.Construction
             if (issue != PlacementIssue.None)
                 return issue;
             moved.id = id;
-            Execute(new[] { current }, new[] { moved });
-            return PlacementIssue.None;
+            return Execute(new[] { current }, new[] { moved });
         }
 
         public bool Delete(int id)
@@ -230,17 +245,40 @@ namespace ImperioAnimal.Construction
             return State.Restore(snapshot);
         }
 
-        void Execute(PlacedRecord[] removed, PlacedRecord[] added)
+        PlacementIssue Execute(PlacedRecord[] removed, PlacedRecord[] added)
         {
+            long money = 0;
+            foreach (PlacedRecord record in added)
+            {
+                if (!Array.Exists(removed, r => r.id == record.id))
+                    money -= CostOf(record);
+            }
+            foreach (PlacedRecord record in removed)
+            {
+                if (!Array.Exists(added, r => r.id == record.id))
+                    money += (long)(CostOf(record) * RefundShare);
+            }
+            if (!CanAfford(-money))
+                return PlacementIssue.NoMoney;
+
             _plants.Clear();
             foreach (PlacedRecord record in added)
                 _vegetation.FindInArea(State.FootprintOf(record), State.Catalog.Get(record.definition).clearMargin, _plants);
 
-            var change = new ConstructionChange { Removed = removed, Added = added, ClearedVegetation = _plants.Distinct().ToArray() };
+            var change = new ConstructionChange { Removed = removed, Added = added, ClearedVegetation = _plants.Distinct().ToArray(), Money = money };
             _redo.Clear();
             _undo.Add(change.Inverse());
             if (_undo.Count > HistoryLimit)
                 _undo.RemoveAt(0);
+            Apply(change);
+            return PlacementIssue.None;
+        }
+
+        void Apply(ConstructionChange change)
+        {
+            // Primero el dinero: quien escuche el cambio ya ve el saldo correcto.
+            if (change.Money != 0)
+                Wallet?.Move(change.Money);
             State.Apply(change);
         }
 
@@ -249,9 +287,11 @@ namespace ImperioAnimal.Construction
             if (from.Count == 0)
                 return false;
             ConstructionChange change = from[^1];
+            if (!CanAfford(-change.Money))
+                return false;
             from.RemoveAt(from.Count - 1);
             to.Add(change.Inverse());
-            State.Apply(change);
+            Apply(change);
             return true;
         }
 

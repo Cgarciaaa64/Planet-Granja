@@ -58,6 +58,16 @@ namespace ImperioAnimal.Construction
         [Tooltip("Vegetación que se retira alrededor de la huella.")]
         [Min(0f)] public float clearMargin = 0.5f;
 
+        [Header("Economía (€)")]
+        [Tooltip("Por pieza; en vallas y caminos, por tramo.")]
+        [Min(0f)] public float cost;
+        [Min(0f)] public float dailyUpkeep;
+        [Tooltip("Identificador del recurso que almacena; vacío si ninguno.")]
+        public string storedResource;
+        [Min(0f)] public float storageCapacity;
+        [Tooltip("Vende leche al público.")]
+        public bool isShop;
+
         [Header("Animales")]
         public FacilityKind facility;
         [Tooltip("Kilos de forraje o litros de agua que caben.")]

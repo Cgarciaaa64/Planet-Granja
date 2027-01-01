@@ -1,0 +1,7 @@
+{
+    "name": "ImperioAnimal.Economy",
+    "rootNamespace": "ImperioAnimal.Economy",
+    "references": ["ImperioAnimal.Core","ImperioAnimal.Construction","ImperioAnimal.Animals"],
+    "includePlatforms": [],
+    "autoReferenced": false
+}

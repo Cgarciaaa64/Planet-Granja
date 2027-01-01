@@ -35,6 +35,13 @@ namespace ImperioAnimal.Animals
         public Func<Vector2, bool> IsPointerOverUI { get; set; }
 
         public event Action Changed;
+        /// <summary>¿Se puede pagar otro animal de esta especie?</summary>
+        public Func<SpeciesDefinition, bool> CanAcquire { get; set; } = _ => true;
+        /// <summary>¿Seguir con la misma especie después de colocar uno? Evita compras por accidente.</summary>
+        public Func<SpeciesDefinition, bool> KeepPlacing { get; set; } = _ => true;
+        /// <summary>Se ha colocado un animal nuevo.</summary>
+        public event Action<SpeciesDefinition> Acquired;
+        public event Action NotEnoughMoney;
         /// <summary>El jugador ha intentado dejar un animal donde no cabe.</summary>
         public event Action Rejected;
 
@@ -164,9 +171,15 @@ namespace ImperioAnimal.Animals
             }
             else
             {
-                _simulation.TryAdd(species, position, _heading, out _);
+                if (!CanAcquire(species))
+                {
+                    NotEnoughMoney?.Invoke();
+                    return;
+                }
+                if (_simulation.TryAdd(species, position, _heading, out _))
+                    Acquired?.Invoke(species);
                 _heading = Mathf.Repeat(_heading + 105f, 360f);
-                if (_simulation.AvailableOf(species) == 0)
+                if (_simulation.AvailableOf(species) == 0 || !KeepPlacing(species))
                     Stop();
             }
             Changed?.Invoke();

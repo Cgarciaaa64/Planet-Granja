@@ -47,6 +47,8 @@ namespace ImperioAnimal.Construction
         public int SelectedId { get; private set; }
         public bool GridEnabled { get; private set; } = true;
         public bool IsDrawingLine => _lineStart.HasValue;
+        /// <summary>Céntimos que costaría lo que se está mostrando.</summary>
+        public long CurrentCost { get; private set; }
         /// <summary>Motivo por el que no se puede construir en el cursor.</summary>
         public PlacementIssue Issue { get; private set; }
         public bool InputBlocked { get; set; }
@@ -162,13 +164,15 @@ namespace ImperioAnimal.Construction
         public void Undo()
         {
             _lineStart = null;
-            Session.Undo();
+            if (Session.CanUndo && !Session.Undo())
+                Rejected?.Invoke(PlacementIssue.NoMoney);
         }
 
         public void Redo()
         {
             _lineStart = null;
-            Session.Redo();
+            if (Session.CanRedo && !Session.Redo())
+                Rejected?.Invoke(PlacementIssue.NoMoney);
         }
 
         // ---- Bucle ----
@@ -250,7 +254,7 @@ namespace ImperioAnimal.Construction
             PlacedRecord record = Session.PlanObject(ActiveItem, position, _yaw);
             _plan.Clear();
             _plan.Add(record);
-            Issue = Session.Rules.Check(record, moving);
+            Issue = CheckMoney(Session.Rules.Check(record, moving), moving == 0);
             _preview.Show(ActiveItem, _plan, Issue == PlacementIssue.None);
             if (!click || !Accept())
                 return;
@@ -279,6 +283,7 @@ namespace ImperioAnimal.Construction
             Issue = Session.CheckLine(_plan);
             if (!drawing && Issue == PlacementIssue.Overlap)
                 Issue = PlacementIssue.None; // Empezar en un poste ya construido es lo normal.
+            Issue = CheckMoney(Issue, drawing);
             _preview.Show(ActiveItem, _plan, Issue == PlacementIssue.None);
             if (!click)
                 return;
@@ -310,7 +315,7 @@ namespace ImperioAnimal.Construction
             {
                 Vector3 end = Session.AimGate(ActiveItem, _lineStart.Value, aim, GridEnabled ? GridAngle : 0f);
                 _plan.Add(Session.PlanGate(ActiveItem, _lineStart.Value, end));
-                Issue = Session.CheckGate(_plan[0]);
+                Issue = CheckMoney(Session.CheckGate(_plan[0]), true);
                 _preview.Show(ActiveItem, _plan, Issue == PlacementIssue.None);
                 if (click && Accept())
                 {
@@ -325,10 +330,11 @@ namespace ImperioAnimal.Construction
             if (Session.CheckGate(hovered) == PlacementIssue.None)
             {
                 Session.State.TryGet(hovered, out PlacedRecord fence);
+                fence.definition = ActiveItem.id;
                 _plan.Add(fence);
-                Issue = PlacementIssue.None;
-                _preview.Show(ActiveItem, _plan, true);
-                if (click)
+                Issue = CheckMoney(PlacementIssue.None, true);
+                _preview.Show(ActiveItem, _plan, Issue == PlacementIssue.None);
+                if (click && Accept())
                     Session.PlaceGate(ActiveItem, hovered, out _);
                 return hovered;
             }
@@ -355,6 +361,12 @@ namespace ImperioAnimal.Construction
             PlacedView view = hit.collider.GetComponentInParent<PlacedView>();
             bool isFence = view != null && Session.State.TryGet(view.Id, out PlacedRecord record) && Session.State.Catalog.Get(record.definition).IsFenceLike;
             return isFence ? hit.point : groundPoint;
+        }
+
+        PlacementIssue CheckMoney(PlacementIssue issue, bool charged)
+        {
+            CurrentCost = charged ? Session.CostOf(_plan) : 0;
+            return issue == PlacementIssue.None && !Session.CanAfford(CurrentCost) ? PlacementIssue.NoMoney : issue;
         }
 
         bool Accept()
@@ -391,6 +403,7 @@ namespace ImperioAnimal.Construction
             Mode = ToolMode.Select;
             ActiveItem = null;
             Issue = PlacementIssue.None;
+            CurrentCost = 0;
         }
 
         void OnStateChanged(ConstructionChange change)

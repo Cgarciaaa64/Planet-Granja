@@ -29,6 +29,9 @@ namespace ImperioAnimal.UI
         public string Description;
         public string Activity;
         public NeedBar[] Bars;
+        public string MilkLabel;
+        public bool CanMilk;
+        public string SellLabel;
     }
 
     /// <summary>Reloj, lista del rebaño y ficha del animal seleccionado.</summary>
@@ -42,12 +45,13 @@ namespace ImperioAnimal.UI
         readonly Dictionary<int, (Button row, Label name, Label status)> _rows = new Dictionary<int, (Button, Label, Label)>();
         readonly List<(VisualElement root, Label label, Label value, VisualElement fill)> _bars = new List<(VisualElement, Label, Label, VisualElement)>();
         VisualElement _herd, _card, _barList;
+        Button _milk, _milkAll, _sell;
         Label _clock, _name, _description, _activity;
 
         /// <summary>Índice del botón: 0 pausa, 1 normal, 2 rápido.</summary>
         public event Action<int> SpeedClicked;
         public event Action<int> RowClicked;
-        public event Action FocusClicked, MoveClicked;
+        public event Action FocusClicked, MoveClicked, MilkClicked, MilkAllClicked, SellClicked;
 
         void OnEnable()
         {
@@ -68,6 +72,12 @@ namespace ImperioAnimal.UI
                 _speeds.Add(button);
             }
             root.Q<Button>("animal-focus").clicked += () => FocusClicked?.Invoke();
+            _milk = root.Q<Button>("animal-milk");
+            _milk.clicked += () => MilkClicked?.Invoke();
+            _milkAll = root.Q<Button>("milk-all");
+            _milkAll.clicked += () => MilkAllClicked?.Invoke();
+            _sell = root.Q<Button>("animal-sell");
+            _sell.clicked += () => SellClicked?.Invoke();
             root.Q<Button>("animal-move").clicked += () => MoveClicked?.Invoke();
         }
 
@@ -100,6 +110,14 @@ namespace ImperioAnimal.UI
             }
         }
 
+        /// <param name="label">Nulo para ocultar el botón.</param>
+        public void SetMilkAll(string label, bool enabled)
+        {
+            _milkAll.EnableInClassList(HiddenClass, label == null);
+            _milkAll.text = label ?? string.Empty;
+            _milkAll.SetEnabled(enabled);
+        }
+
         public void SetAnimal(AnimalCard? card)
         {
             _card.EnableInClassList(HiddenClass, card == null);
@@ -109,6 +127,9 @@ namespace ImperioAnimal.UI
             _name.text = data.Name;
             _description.text = data.Description;
             _activity.text = data.Activity;
+            _milk.text = data.MilkLabel;
+            _milk.SetEnabled(data.CanMilk);
+            _sell.text = data.SellLabel;
             while (_bars.Count < data.Bars.Length)
                 _bars.Add(CreateBar());
             for (int i = 0; i < _bars.Count; i++)

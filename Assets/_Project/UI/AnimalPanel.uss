@@ -32,3 +32,9 @@
 .bar-fill.low { background-color: rgb(222, 168, 58); }
 .bar-fill.critical { background-color: rgb(214, 72, 48); }
 .bar-fill.neutral { background-color: rgb(228, 232, 224); }
+.milk-all {
+    width: 260px; height: 36px; margin: 10px 0 0 0; font-size: 14px;
+    color: rgb(255, 255, 255); background-color: rgb(92, 128, 52); border-width: 0; border-radius: 6px;
+}
+.milk-all:hover { background-color: rgb(110, 150, 64); }
+.milk-all:disabled { opacity: 0.5; }

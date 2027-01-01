@@ -15,8 +15,16 @@ namespace ImperioAnimal.Animals
         public string breed;
         public Texture2D icon;
         public string[] names = System.Array.Empty<string>();
-        [Tooltip("Cuántas puede tener el jugador en la Fase 3; la compra llegará en la Fase 4.")]
-        [Min(0)] public int available = 3;
+
+        [Header("Economía (€)")]
+        [Tooltip("Animales que se entregan gratis al empezar.")]
+        [Min(0)] public int starterCount = 3;
+        [Min(1)] public int maxOwned = 40;
+        [Min(0f)] public float price = 480f;
+        [Tooltip("Parte del precio que se obtiene al vender un animal sano.")]
+        [Range(0f, 1f)] public float resaleShare = 0.6f;
+        [Tooltip("Veterinario y cuidados, por animal y día.")]
+        [Min(0f)] public float dailyCare = 2f;
 
         [Header("Modelo")]
         public GameObject prefab;

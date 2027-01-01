@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using ImperioAnimal.Animals;
 using ImperioAnimal.Construction;
+using ImperioAnimal.Economy;
 using ImperioAnimal.UI;
 
 namespace ImperioAnimal.Game
@@ -16,17 +17,19 @@ namespace ImperioAnimal.Game
         readonly ConstructionTool _tool;
         readonly BuildPanel _panel;
         readonly AnimalSimulation _animals;
+        readonly FarmBusiness _business;
         readonly AnimalTool _animalTool;
         string _lastHint;
 
-        public ConstructionHud(ConstructionTool tool, BuildPanel panel, AnimalSimulation animals, AnimalTool animalTool)
+        public ConstructionHud(ConstructionTool tool, BuildPanel panel, AnimalSimulation animals, AnimalTool animalTool, FarmBusiness business)
         {
             _animals = animals;
+            _business = business;
             _animalTool = animalTool;
             _tool = tool;
             _panel = panel;
             BuildableCatalog catalog = tool.Session.State.Catalog;
-            IEnumerable<BuildItem> pieces = catalog.items.Select(i => new BuildItem { Id = i.id, Name = i.displayName, Category = (int)i.category, Icon = i.icon });
+            IEnumerable<BuildItem> pieces = catalog.items.Select(i => new BuildItem { Id = i.id, Name = i.displayName, Category = (int)i.category, Icon = i.icon, Price = PriceOf(i) });
             IEnumerable<BuildItem> species = animals.Species.Select(s => new BuildItem { Id = s.id, Name = s.displayName, Category = AnimalCategory, Icon = s.icon });
             panel.SetCatalog(Categories, pieces.Concat(species).ToArray());
 
@@ -42,6 +45,8 @@ namespace ImperioAnimal.Game
             animalTool.Changed += Refresh;
             animals.Added += OnHerdChanged;
             animals.Removed += OnHerdChanged;
+            animalTool.Acquired += OnAnimalAcquired;
+            animalTool.NotEnoughMoney += OnNotEnoughMoney;
             tool.Changed += Refresh;
             tool.Rejected += OnRejected;
             OnHerdChanged(null);
@@ -62,6 +67,8 @@ namespace ImperioAnimal.Game
             _animalTool.Changed -= Refresh;
             _animals.Added -= OnHerdChanged;
             _animals.Removed -= OnHerdChanged;
+            _animalTool.Acquired -= OnAnimalAcquired;
+            _animalTool.NotEnoughMoney -= OnNotEnoughMoney;
             _tool.Changed -= Refresh;
             _tool.Rejected -= OnRejected;
         }
@@ -77,6 +84,8 @@ namespace ImperioAnimal.Game
                 warning = !_animalTool.CanPlaceHere;
                 hint = warning ? "Aquí no puede estar" : _animalTool.IsMoving ? "Clic: dejar aquí  ·  Clic derecho: cancelar" : "Clic: colocar la vaca  ·  Clic derecho: terminar";
             }
+            if (!warning && _tool.CurrentCost > 0)
+                hint = $"{Money.Text(_tool.CurrentCost)}  ·  {hint}";
             if (hint == _lastHint)
                 return;
             _lastHint = hint;
@@ -107,14 +116,34 @@ namespace ImperioAnimal.Game
             _tool.SelectItem(_tool.Mode == ToolMode.Place && _tool.ActiveItem == item ? null : item);
         }
 
-        void OnRefillClicked() => _animals.Facilities.Refill(_tool.SelectedId);
+        static string PriceOf(BuildableDefinition item) =>
+            item.cost <= 0f ? "Gratis" : Money.Text(Money.FromEuros(item.cost)) + (item.IsLinear && item.kind != BuildableKind.Gate ? $" / {item.sectionLength:F0} m" : string.Empty);
+
+        void OnAnimalAcquired(SpeciesDefinition species)
+        {
+            _business.Acquire(species);
+            OnHerdChanged(null);
+        }
+
+        void OnNotEnoughMoney() => _panel.ShowToast(Describe(PlacementIssue.NoMoney));
+
+        void OnRefillClicked()
+        {
+            float kilos = _business.RefillFeeder(_tool.SelectedId);
+            _panel.ShowToast(kilos >= 0.5f ? $"{kilos:F0} kg de forraje al comedero" : "No queda forraje: cómpralo en Cuentas (C)");
+        }
+
+        /// <summary>Tras cargar una partida cambian los precios y la dotación.</summary>
+        public void RefreshAnimals() => OnHerdChanged(null);
 
         void OnHerdChanged(Animal _)
         {
             foreach (SpeciesDefinition species in _animals.Species)
             {
                 int left = _animals.AvailableOf(species);
-                _panel.SetItemState(species.id, left > 0 ? $"{species.displayName} (quedan {left})" : $"{species.displayName} (ninguna)", left > 0);
+                long price = _business.PriceOf(species);
+                int gifts = Math.Max(0, species.starterCount - _business.GiftedAnimals);
+                _panel.SetItemState(species.id, species.displayName, price == 0 ? $"Gratis (quedan {gifts})" : Money.Text(price), left > 0);
             }
         }
 
@@ -144,6 +173,7 @@ namespace ImperioAnimal.Game
                 BuildableDefinition definition = _tool.Session.State.Catalog.Get(selected.definition);
                 string gate = definition.kind != BuildableKind.Gate ? null : selected.open ? "Cerrar puerta" : "Abrir puerta";
                 _panel.SetSelection(definition.displayName, _tool.CanMoveSelected, gate);
+                _panel.SetDeleteLabel($"Eliminar ({Money.Signed(_tool.Session.RefundFor(selected.id))})");
             }
             else
             {
@@ -175,6 +205,7 @@ namespace ImperioAnimal.Game
             PlacementIssue.Overlap => "Ese sitio ya está ocupado",
             PlacementIssue.TooShort => "Demasiado corto",
             PlacementIssue.TooLong => "Demasiado largo: máximo 150 m por línea",
+            PlacementIssue.NoMoney => "No tienes suficiente dinero",
             PlacementIssue.AnimalInTheWay => "Hay un animal en medio",
             PlacementIssue.NeedsFence => "Coloca la puerta sobre una valla",
             _ => string.Empty,

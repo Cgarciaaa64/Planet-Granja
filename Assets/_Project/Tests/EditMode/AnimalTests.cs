@@ -228,7 +228,7 @@ namespace ImperioAnimal.Tests.EditMode
             {
                 hours += step / Hour;
                 if (_facilities.AmountIn(feeder) < 5f)
-                    _facilities.Refill(feeder);
+                    _facilities.Fill(feeder, 100f);
                 foreach (Animal cow in _simulation.Animals)
                 {
                     seen.Add(cow.Activity);
@@ -321,11 +321,12 @@ namespace ImperioAnimal.Tests.EditMode
         [Test]
         public void Herd_IsLimitedAndNeedsRoom()
         {
+            _cow.maxOwned = 3;
             AddCow(0f, 0f);
             Assert.That(_simulation.TryAdd(_cow, new Vector2(0.5f, 0f), 0f, out _), Is.False, "Encima de otra no");
             AddCow(4f, 0f);
             AddCow(8f, 0f);
-            Assert.That(_simulation.TryAdd(_cow, new Vector2(12f, 0f), 0f, out _), Is.False, "Solo tres");
+            Assert.That(_simulation.TryAdd(_cow, new Vector2(12f, 0f), 0f, out _), Is.False, "Límite de la especie");
             Assert.That(_simulation.Animals.Select(a => a.name).Distinct().Count(), Is.EqualTo(3));
             Assert.That(_simulation.Animals.All(a => _cow.names.Contains(a.name)), Is.True);
 

@@ -9,6 +9,7 @@
                 <ui:Button name="speed-1" text="x1" class="speed" focusable="false" />
                 <ui:Button name="speed-2" text="x3" class="speed" focusable="false" />
             </ui:VisualElement>
+            <ui:Button name="milk-all" class="milk-all hidden" focusable="false" />
             <ui:VisualElement name="herd" class="herd hidden" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="animal" class="panel animal hidden">
@@ -16,8 +17,10 @@
             <ui:Label name="animal-description" class="description" />
             <ui:Label name="animal-activity" class="activity" />
             <ui:VisualElement name="bars" />
+            <ui:Button name="animal-milk" class="button primary" focusable="false" />
             <ui:Button name="animal-focus" text="Centrar cámara" class="button" focusable="false" />
             <ui:Button name="animal-move" text="Mover (M)" class="button" focusable="false" />
+            <ui:Button name="animal-sell" class="button" focusable="false" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

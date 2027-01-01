@@ -16,6 +16,7 @@ namespace ImperioAnimal.Construction
         TooLong,
         NeedsFence,
         AnimalInTheWay,
+        NoMoney,
     }
 
     /// <summary>Decide si una pieza cabe en un sitio. No modifica nada.</summary>

@@ -49,6 +49,19 @@ namespace ImperioAnimal.Editor
             Polygon(material, profile, z0, Vector3.back);
         }
 
+        /// <summary>Hastial perpendicular a X, visible por ambos lados. Puntos en (z, y).</summary>
+        public void GableX(Material material, Vector2[] profile, float x)
+        {
+            foreach (Vector3 normal in new[] { Vector3.right, Vector3.left })
+            {
+                int v = _vertices.Count;
+                foreach (Vector2 p in profile)
+                    Vertex(new Vector3(x, p.y, p.x), normal, p / TextureMeters);
+                for (int i = 1; i < profile.Length - 1; i++)
+                    AddFacing(Triangles(material), v, v + i, v + i + 1, normal);
+            }
+        }
+
         public void Cylinder(Material material, Vector3 bottom, float height, float radius, int sides)
         {
             for (int i = 0; i < sides; i++)
@@ -70,6 +83,35 @@ namespace ImperioAnimal.Editor
                 Vertex(b1 + up, Vector3.up, new Vector2(n1.x, n1.z) * radius / TextureMeters);
                 Vertex(b0 + up, Vector3.up, new Vector2(n0.x, n0.z) * radius / TextureMeters);
                 Triangles(material).AddRange(new[] { c, c + 1, c + 2 });
+            }
+        }
+
+        /// <summary>Cilindro en cualquier dirección, con las dos tapas ligeramente abombadas.</summary>
+        public void Barrel(Material material, Vector3 from, Vector3 to, float radius, int sides, float dome = 0f)
+        {
+            Vector3 axis = (to - from).normalized;
+            Vector3 x = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.forward : Vector3.up).normalized, y = Vector3.Cross(x, axis);
+            float length = Vector3.Distance(from, to);
+            for (int i = 0; i < sides; i++)
+            {
+                Vector3 N(int k) => x * Mathf.Cos(k * Mathf.PI * 2f / sides) + y * Mathf.Sin(k * Mathf.PI * 2f / sides);
+                Vector3 n0 = N(i), n1 = N(i + 1);
+                int v = _vertices.Count;
+                float u0 = i * 6.283f * radius / sides / TextureMeters, u1 = (i + 1) * 6.283f * radius / sides / TextureMeters;
+                Vertex(from + n0 * radius, n0, new Vector2(u0, 0f));
+                Vertex(to + n0 * radius, n0, new Vector2(u0, length / TextureMeters));
+                Vertex(to + n1 * radius, n1, new Vector2(u1, length / TextureMeters));
+                Vertex(from + n1 * radius, n1, new Vector2(u1, 0f));
+                AddFacing(Triangles(material), v, v + 1, v + 2, n0);
+                AddFacing(Triangles(material), v, v + 2, v + 3, n0);
+                foreach ((Vector3 end, Vector3 outward) in new[] { (to, axis), (from, -axis) })
+                {
+                    int c = _vertices.Count;
+                    Vertex(end + outward * dome, outward, Vector2.zero);
+                    Vertex(end + n0 * radius, (outward + n0 * (dome > 0f ? 0.6f : 0f)).normalized, new Vector2(0.2f, 0f));
+                    Vertex(end + n1 * radius, (outward + n1 * (dome > 0f ? 0.6f : 0f)).normalized, new Vector2(0f, 0.2f));
+                    AddFacing(Triangles(material), c, c + 1, c + 2, outward);
+                }
             }
         }
 

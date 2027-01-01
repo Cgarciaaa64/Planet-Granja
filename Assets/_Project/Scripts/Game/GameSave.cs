@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using ImperioAnimal.Animals;
 using ImperioAnimal.Construction;
+using ImperioAnimal.Economy;
 using UnityEngine;
 
 namespace ImperioAnimal.Game
@@ -10,7 +11,7 @@ namespace ImperioAnimal.Game
     [Serializable]
     public sealed class GameSave
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         /// <summary>Mundo al que pertenece: los árboles retirados solo tienen sentido en él.</summary>
@@ -19,6 +20,8 @@ namespace ImperioAnimal.Game
         /// <summary>Desde la versión 2. En partidas anteriores no hay animales.</summary>
         public HerdSnapshot herd = new HerdSnapshot();
         public double hours;
+        /// <summary>Desde la versión 3.</summary>
+        public BusinessSnapshot business = new BusinessSnapshot();
     }
 
     /// <summary>Lee y escribe partidas en disco.</summary>

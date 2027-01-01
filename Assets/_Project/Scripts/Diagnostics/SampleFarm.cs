@@ -24,6 +24,8 @@ namespace ImperioAnimal.Diagnostics
 
             Object("barn", 46f, -58f, 90f);
             Object("stable", 50f, -20f, 180f);
+            Object("milk-tank", 51f, -69f, 90f);
+            Object("farm-shop", 52f, -32f, 90f);
             Object("shelter", 92f, -14f, 180f);
             Line("fence-wood", 64f, -45f, 100f, -45f, 100f, -9f, 64f, -9f, 64f, -45f);
             Line("fence-wire", 64f, -80f, 100f, -80f, 100f, -54f, 64f, -54f, 64f, -80f);

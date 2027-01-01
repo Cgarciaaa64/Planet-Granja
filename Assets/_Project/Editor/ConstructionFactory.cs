@@ -18,7 +18,7 @@ namespace ImperioAnimal.Editor
 
         sealed class Palette
         {
-            public Material RedPlanks, Planks, DarkPlanks, White, Shingles, RedShingles, Stone, Metal, Hay, Glass, Water;
+            public Material RedPlanks, Planks, DarkPlanks, White, Shingles, RedShingles, Stone, Metal, Hay, Glass, Water, Steel, Milk;
         }
 
         public static void CreateTextures()
@@ -44,6 +44,8 @@ namespace ImperioAnimal.Editor
                 Metal = Matte("Metal", null, new Color(0.46f, 0.49f, 0.50f)),
                 Hay = Matte("Hay", "Hay", Color.white),
                 Glass = Matte("Glass", null, new Color(0.10f, 0.14f, 0.17f)),
+                Steel = Matte("Steel", null, new Color(0.74f, 0.77f, 0.79f)),
+                Milk = Matte("Milk", null, new Color(0.95f, 0.94f, 0.90f)),
                 Water = Matte("TroughWater", null, new Color(0.16f, 0.30f, 0.34f)),
             };
 
@@ -53,6 +55,8 @@ namespace ImperioAnimal.Editor
                 Building("stable", "Establo", new Vector2(14f, 6.5f), 2f, 1.8f, Stable(p)),
                 Facility(Building("shelter", "Refugio", new Vector2(6f, 4f), 1.5f, 1.2f, Shelter(p)), FacilityKind.Shelter, 0f,
                     Wall(0f, -1.8f, 5.9f, 0.3f), Wall(-2.8f, 0f, 0.3f, 3.9f), Wall(2.8f, 0f, 0.3f, 3.9f)),
+                Building("milk-tank", "Tanque de leche", new Vector2(3.6f, 2f), 1f, 0.8f, MilkTank(p)),
+                Building("farm-shop", "Tienda", new Vector2(5f, 4.4f), 1.5f, 1f, FarmShop(p)),
                 Facility(Equipment("feeder", "Comedero", new Vector2(2.6f, 1.1f), Feeder(p), FeederHay(p), 0.44f), FacilityKind.Feeder, 40f),
                 Facility(Equipment("drinker", "Bebedero", new Vector2(2.2f, 0.9f), Drinker(p), DrinkerWater(p), 0.24f), FacilityKind.Drinker, 200f),
                 Fence("fence-wood", "Valla de madera", BuildableKind.Fence, FencePrefab("FenceWood", p.Planks, 0.075f, 1.25f, new[] { 0.35f, 0.7f, 1.05f }, new Vector2(0.045f, 0.13f), null)),
@@ -62,6 +66,20 @@ namespace ImperioAnimal.Editor
                 PathItem("path-dirt", "Camino de tierra", 2.4f, "Dirt", 3f),
                 PathItem("path-gravel", "Camino de grava", 3.6f, "Gravel", 2.5f),
             };
+            // Precio (€), mantenimiento diario (€) y almacenamiento.
+            Price(items, "barn", 1200f, 4f, "hay", 1500f);
+            Price(items, "stable", 900f, 3f);
+            Price(items, "shelter", 250f, 1f);
+            Price(items, "milk-tank", 350f, 1.5f, "milk", 250f);
+            Price(items, "farm-shop", 900f, 6f).isShop = true;
+            Price(items, "feeder", 45f);
+            Price(items, "drinker", 70f);
+            Price(items, "fence-wood", 5f);
+            Price(items, "gate-wood", 25f);
+            Price(items, "fence-wire", 3f);
+            Price(items, "gate-metal", 35f);
+            Price(items, "path-dirt", 4f);
+            Price(items, "path-gravel", 10f);
             RenderIcons(items);
 
             BuildableCatalog catalog = Paths.LoadOrCreate<BuildableCatalog>(CatalogPath);
@@ -78,6 +96,21 @@ namespace ImperioAnimal.Editor
             material.SetColor("_Color", color);
             material.SetFloat("_Rim", rim);
             return Paths.Save(material, $"{Paths.Materials}/{name}.mat");
+        }
+
+        /// <summary>Solo rellena fichas sin precio: los valores ajustados a mano se respetan.</summary>
+        static BuildableDefinition Price(List<BuildableDefinition> items, string id, float cost, float upkeep = 0f, string resource = "", float storage = 0f)
+        {
+            BuildableDefinition item = items.Find(i => i.id == id);
+            if (item.cost <= 0f)
+            {
+                item.cost = cost;
+                item.dailyUpkeep = upkeep;
+                item.storedResource = resource;
+                item.storageCapacity = storage;
+                EditorUtility.SetDirty(item);
+            }
+            return item;
         }
 
         // ---- Edificios. El frente mira a +Z y la base está en y = 0 ----
@@ -231,6 +264,75 @@ namespace ImperioAnimal.Editor
             var b = new SolidBuilder();
             b.Box(p.Water, -0.97f, 0.97f, 0f, 0.36f, -0.33f, 0.33f);
             return b;
+        }
+
+        static SolidBuilder MilkTank(Palette p)
+        {
+            var b = new SolidBuilder();
+            b.Box(p.Stone, -1.7f, 1.7f, -1.2f, 0.12f, -0.9f, 0.9f);
+            foreach (float x in new[] { -0.95f, 0.95f })
+            {
+                b.Box(p.Metal, x - 0.1f, x + 0.1f, 0.12f, 0.75f, -0.55f, 0.55f);
+                b.Barrel(p.Metal, new Vector3(x - 0.05f, 1.15f, 0f), new Vector3(x + 0.05f, 1.15f, 0f), 0.735f, 28);
+            }
+            b.Barrel(p.Steel, new Vector3(-1.35f, 1.15f, 0f), new Vector3(1.35f, 1.15f, 0f), 0.7f, 28, 0.18f);
+            b.Barrel(p.Metal, new Vector3(0f, 1.78f, 0f), new Vector3(0f, 1.98f, 0f), 0.24f, 18, 0.05f);
+            b.Barrel(p.Metal, new Vector3(1.45f, 0.72f, 0f), new Vector3(1.7f, 0.72f, 0f), 0.06f, 10);
+            b.Box(p.RedPlanks, 1.6f, 1.66f, 0.72f, 0.92f, -0.02f, 0.02f);
+            b.Box(p.Metal, -0.5f, 0.5f, 0.2f, 0.26f, 0.72f, 0.88f);
+            b.Box(p.White, -0.32f, 0.32f, 0.95f, 1.35f, 0.66f, 0.715f);
+            b.Box(p.Glass, -0.2f, 0.2f, 1.12f, 1.25f, 0.7f, 0.73f);
+            return b;
+        }
+
+        static SolidBuilder FarmShop(Palette p)
+        {
+            var b = new SolidBuilder();
+            const float w = 2.3f, d = 1.7f, top = 2.7f;
+            b.Box(p.Stone, -w - 0.1f, w + 0.1f, -1.4f, 0.14f, -d - 0.1f, d + 0.1f);
+            b.Box(p.Planks, -w, w, 0.14f, top, -d, -d + 0.12f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Box(p.Planks, side * w - 0.06f, side * w + 0.06f, 0.14f, top, -d, d);
+                b.Box(p.White, side * w - 0.12f, side * w + 0.12f, 0.14f, top, d - 0.12f, d + 0.12f);
+                b.Box(p.White, side * w - 0.1f, side * w + 0.1f, 0.14f, top, -d - 0.05f, -d + 0.1f);
+                Window(b, p, new Vector3(side * w, 1.6f, -0.1f), Quaternion.Euler(0f, side * 90f, 0f), 1.1f, 0.9f);
+            }
+            // Mostrador con botellas y una estantería al fondo.
+            b.Box(p.DarkPlanks, -w + 0.1f, w - 0.1f, 0.14f, 1.0f, d - 0.15f, d + 0.1f);
+            b.Box(p.Planks, -w + 0.02f, w - 0.02f, 1.0f, 1.08f, d - 0.4f, d + 0.25f);
+            b.Box(p.DarkPlanks, -w + 0.3f, w - 0.3f, 1.35f, 1.41f, -d + 0.12f, -d + 0.5f);
+            for (int i = 0; i < 9; i++)
+            {
+                Bottle(b, p, new Vector3(-1.6f + i * 0.4f, 1.41f, -d + 0.3f), 1f);
+                if (i % 3 != 1)
+                    Bottle(b, p, new Vector3(-1.6f + i * 0.4f, 1.08f, d - 0.05f), 1f);
+            }
+            b.Box(p.White, -w, w, top - 0.35f, top, d - 0.06f, d + 0.06f);
+            SlopedSlab(b, p.RedShingles, w + 0.35f, new Vector2(-d - 0.35f, top + 0.02f), new Vector2(0f, top + 1.0f));
+            SlopedSlab(b, p.RedShingles, w + 0.35f, new Vector2(d + 0.2f, top + 0.1f), new Vector2(0f, top + 1.0f));
+            Vector2[] gable = { new Vector2(-d, top), new Vector2(0f, top + 0.92f), new Vector2(d, top) };
+            foreach (int side in new[] { -1, 1 })
+                b.GableX(p.Planks, gable, side * w);
+            // Toldo a rayas.
+            const int stripes = 9;
+            for (int i = 0; i < stripes; i++)
+            {
+                float x = -w + (i + 0.5f) * w * 2f / stripes;
+                b.Box(i % 2 == 0 ? p.RedPlanks : p.White, new Vector3(x, top - 0.28f, d + 0.48f), new Vector3(w * 2f / stripes, 0.05f, 1.05f), Quaternion.Euler(24f, 0f, 0f));
+                b.Box(i % 2 == 0 ? p.RedPlanks : p.White, x - w / stripes, x + w / stripes, top - 0.72f, top - 0.5f, d + 0.94f, d + 0.97f);
+            }
+            // Botella gigante como reclamo.
+            b.Box(p.DarkPlanks, -0.08f, 0.08f, top + 0.7f, top + 1.15f, -0.08f, 0.08f);
+            Bottle(b, p, new Vector3(0f, top + 1.1f, 0f), 4.2f);
+            return b;
+        }
+
+        static void Bottle(SolidBuilder b, Palette p, Vector3 foot, float scale)
+        {
+            b.Barrel(p.Milk, foot, foot + Vector3.up * 0.19f * scale, 0.055f * scale, 12);
+            b.Barrel(p.Milk, foot + Vector3.up * 0.19f * scale, foot + Vector3.up * 0.25f * scale, 0.032f * scale, 12, 0.005f * scale);
+            b.Barrel(p.RedPlanks, foot + Vector3.up * 0.25f * scale, foot + Vector3.up * 0.275f * scale, 0.037f * scale, 12, 0.005f * scale);
         }
 
         /// <summary>Tejado que cae a lo ancho (X) y se extiende a lo largo (Z).</summary>
