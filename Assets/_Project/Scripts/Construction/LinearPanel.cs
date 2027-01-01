@@ -5,7 +5,7 @@ namespace ImperioAnimal.Construction
     /// <summary>Tramo de valla o puerta entre dos postes. Se adapta a cualquier longitud y desnivel.</summary>
     public sealed class LinearPanel : MonoBehaviour
     {
-        const float OpenAngle = 84f;
+        public const float OpenAngle = 84f;
         const float DegreesPerSecond = 160f;
 
         [SerializeField] Transform startPost;

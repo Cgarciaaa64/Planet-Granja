@@ -12,6 +12,7 @@ namespace ImperioAnimal.UI
         public string Name;
         public int Category;
         public Texture2D Icon;
+        public bool Unavailable;
     }
 
     /// <summary>Panel de construcción. Solo dibuja y avisa: no sabe cómo funciona el juego.</summary>
@@ -26,9 +27,9 @@ namespace ImperioAnimal.UI
         readonly List<Button> _tabs = new List<Button>();
         IReadOnlyList<BuildItem> _items = Array.Empty<BuildItem>();
         VisualElement _drawer, _tabRow, _cardRow, _selection;
-        Button _toggle, _undo, _redo, _move, _delete, _gate;
+        Button _toggle, _undo, _redo, _move, _delete, _gate, _refill;
         Toggle _grid;
-        Label _hint, _toast, _selectionName;
+        Label _hint, _toast, _selectionName, _selectionInfo;
         string _activeItem;
         float _toastUntil;
 
@@ -38,7 +39,7 @@ namespace ImperioAnimal.UI
         public event Action<bool> OpenChanged;
         public event Action<string> ItemClicked;
         public event Action<bool> GridChanged;
-        public event Action UndoClicked, RedoClicked, MoveClicked, DeleteClicked, GateClicked;
+        public event Action UndoClicked, RedoClicked, MoveClicked, DeleteClicked, GateClicked, RefillClicked;
 
         void OnEnable()
         {
@@ -56,6 +57,8 @@ namespace ImperioAnimal.UI
             _move = root.Q<Button>("move");
             _delete = root.Q<Button>("delete");
             _gate = root.Q<Button>("gate");
+            _refill = root.Q<Button>("refill");
+            _selectionInfo = root.Q<Label>("selection-info");
             _grid = root.Q<Toggle>("grid");
 
             _toggle.clicked += () => SetOpen(!IsOpen);
@@ -64,6 +67,7 @@ namespace ImperioAnimal.UI
             _move.clicked += () => MoveClicked?.Invoke();
             _delete.clicked += () => DeleteClicked?.Invoke();
             _gate.clicked += () => GateClicked?.Invoke();
+            _refill.clicked += () => RefillClicked?.Invoke();
             _grid.RegisterValueChangedCallback(change => GridChanged?.Invoke(change.newValue));
         }
 
@@ -117,6 +121,7 @@ namespace ImperioAnimal.UI
                 string id = item.Id;
                 var card = new Button(() => ItemClicked?.Invoke(id)) { name = $"item-{id}", focusable = false };
                 card.AddToClassList("card");
+                card.SetEnabled(!item.Unavailable);
                 var icon = new VisualElement { pickingMode = PickingMode.Ignore };
                 icon.AddToClassList("card-icon");
                 icon.style.backgroundImage = item.Icon;
@@ -153,6 +158,28 @@ namespace ImperioAnimal.UI
             _move.EnableInClassList(HiddenClass, !canMove);
             _gate.EnableInClassList(HiddenClass, gateLabel == null);
             _gate.text = gateLabel ?? string.Empty;
+        }
+
+        /// <param name="info">Contenido de un comedero o bebedero; nulo si no tiene.</param>
+        public void SetSelectionInfo(string info, bool canRefill)
+        {
+            _selectionInfo.EnableInClassList(HiddenClass, info == null);
+            _selectionInfo.text = info ?? string.Empty;
+            _refill.EnableInClassList(HiddenClass, !canRefill);
+        }
+
+        /// <summary>Cambia el texto de una tarjeta y si se puede elegir.</summary>
+        public void SetItemState(string id, string label, bool available)
+        {
+            var items = new List<BuildItem>(_items);
+            int index = items.FindIndex(i => i.Id == id);
+            BuildItem item = items[index];
+            item.Name = label;
+            item.Unavailable = !available;
+            items[index] = item;
+            _items = items;
+            if (item.Category == Category)
+                ShowCategory(Category);
         }
 
         public void SetHint(string text, bool warning)

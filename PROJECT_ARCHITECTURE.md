@@ -30,7 +30,8 @@ No se usan paquetes de pago ni de terceros. DOTS/Entities, Cinemachine y Netcode
 Core  <──  World        (terreno, agua, vegetación, ambiente)
 Core  <──  CameraSystem (cámara libre)
 Core  <──  Construction (estado, reglas, historial, vistas y herramienta)
-UI                      (menú, ayuda y panel de construcción; no conoce al resto)
+Core, Construction  <──  Animals (simulación, navegación, animación y vistas)
+UI                      (menú, ayuda, animales y panel de construcción; no conoce al resto)
 Game        → une todos los anteriores (GameBootstrap) y guarda la partida
 Diagnostics → recorrido automático de capturas y rendimiento
 Editor      → generación del mundo, configuración y compilación (no va en el juego)
@@ -77,6 +78,23 @@ BuildPanel → ConstructionHud ───────┴→ ConstructionSession �
 
 Para la Fase 3, las vallas cerradas y las puertas abiertas ya están disponibles como segmentos en `ConstructionState`.
 
+## 4 ter. Fase 3: animales **[existe]**
+
+```
+SimulationClock → AnimalSimulation → AnimalBehaviour (decide y actúa) → VitalsModel (necesidades)
+                        │                   ├→ NavGrid (caminos) ← FarmObstacles ← construcción y árboles
+                        │                   └→ FacilityRegistry (comederos, bebederos, refugios)
+                        └→ HerdView → AnimalView + AnimalRig (cerca y media) · figuras en bloque (lejos)
+```
+
+- **`SpeciesDefinition`**: ficha de especie (ritmos, capacidades, modelo). **`Animal`**: un individuo como dato puro; es lo que se guarda.
+- **`VitalsModel`**: avanza cualquier tiempo de forma exacta, cortando en cada umbral. Es la base de los niveles de detalle.
+- **`AnimalBehaviour.Advance(segundos)`**: el mismo código sirve para un paso de 16 ms o de varios minutos; encadena las actividades que quepan. Los niveles solo cambian **cada cuánto** se llama, no las reglas.
+- **`NavGrid`**: cuadrícula de 0,5 m calculada por bloques cuando hace falta; al construir solo se recalculan los bloques afectados. No usa el NavMesh de Unity porque debe funcionar sin objetos en escena.
+- **`AnimalRig`**: animación por código con cinemática inversa. Sirve para cualquier cuadrúpedo con la misma jerarquía de huesos.
+- **`SculptedBody`** (editor): modela cuerpos fundiendo volúmenes y calcula malla y pesos. Los modelos definitivos sustituirán el prefab de la ficha.
+- Los animales usan azar propio, sin depender del orden ni de los fotogramas.
+
 ## 5. Datos del juego **[previsto]**
 
 Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **estado** (C# puro, uno por individuo, se guarda) + **vista** (GameObject, opcional).
@@ -84,7 +102,7 @@ Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **
 | Dominio | Definición | Estado | Fase |
 |---|---|---|---|
 | Edificios **[existe]** | `BuildableDefinition` (el coste llegará en la Fase 4) | `PlacedRecord` | 2 |
-| Animales | `SpeciesDefinition`: necesidades, crecimiento, productos, hábitat | id, especie, edad, sexo, peso, necesidades, salud, genes, parentesco | 3 y 5 |
+| Animales **[existe]** | `SpeciesDefinition`: necesidades, crecimiento, productos, hábitat | id, especie, edad, sexo, peso, necesidades, salud, genes, parentesco | 3 y 5 |
 | Recursos | `ResourceDefinition`: unidad, caducidad, precio base | cantidad y calidad por almacén | 4 |
 | Trabajadores | `ProfessionDefinition`: tareas y habilidades | id, habilidades, salario, zona, tarea actual | 6 |
 
@@ -92,17 +110,17 @@ Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **
 - **Guardado**: instantánea versionada de los estados + semilla del mundo + diferencias (árboles retirados, terreno editado). Construcción y árboles retirados ya se guardan.
 - **Cambios del mundo mediante órdenes** validadas en un solo sitio, como hace `ConstructionSession`. Hoy sirven para deshacer; en la Fase 12, para que los valide el servidor.
 
-## 6. Simulación por niveles **[previsto · Fase 3, optimización en Fase 11]**
+## 6. Simulación por niveles **[existe; optimización en la Fase 11]**
 
 | Nivel | Cuándo | Qué se calcula |
 |---|---|---|
-| 1 Cercano | cerca de la cámara o seleccionado | cada fotograma: movimiento, animación, comportamiento, interacciones |
-| 2 Medio | distancia media | pocas veces por segundo: movimiento simple, necesidades, producción |
-| 3 Lejano | resto | cada varios segundos: cálculo por intervalo, sin GameObject |
+| 1 Cercano | a menos de 90 m o seleccionado | cada fotograma: movimiento, animación, comportamiento, interacciones |
+| 2 Medio | hasta 220 m | 5 veces por segundo: movimiento simple, necesidades, producción |
+| 3 Lejano | resto | cada 2 segundos: cálculo por intervalo, sin GameObject |
 
-- Las necesidades se expresan como **función del tiempo transcurrido** (`Avanzar(dt)`), de modo que un paso de 60 s equivalga a 60 de 1 s. Será una prueba automática obligatoria.
-- Las distancias y frecuencias serán datos, con margen entre niveles para evitar cambios continuos.
-- Las actualizaciones se reparten entre fotogramas con un presupuesto de tiempo.
+- Las necesidades se expresan como **función del tiempo transcurrido** (`VitalsModel.Advance`): un paso largo equivale a muchos cortos, y hay una prueba automática que lo exige.
+- Las distancias y frecuencias están en `Settings/SimulationSettings`, con margen entre niveles para evitar cambios continuos.
+- Pendiente para la Fase 11: repartir el cálculo con un presupuesto de tiempo por fotograma.
 
 ## 7. Dependencias entre sistemas
 

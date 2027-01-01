@@ -102,10 +102,11 @@ half4 FoliageFragment(Varyings input) : SV_Target
     LODFadeCrossFade(input.positionCS);
 #endif
 
-    half3 albedo = base.rgb * lerp(_BaseColor.rgb, _VariationColor.rgb, input.variation);
+    half3 albedo = base.rgb * lerp(_BaseColor.rgb, _VariationColor.rgb, saturate(input.variation));
     half3 normalWS = normalize(input.normalWS);
     half3 viewWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
-    half vertexAO = input.uvFogAO.w;
+    // El suavizado de bordes puede leer este valor fuera del triángulo; en briznas vistas de canto se disparaba.
+    half vertexAO = saturate(input.uvFogAO.w);
 
     half screenAO = 1;
 #if defined(_SCREEN_SPACE_OCCLUSION)

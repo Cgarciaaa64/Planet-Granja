@@ -1,8 +1,8 @@
 # Imperio Animal: hoja de ruta
 
-**Fase actual:** 2. Sistema de construcción
-**Estado:** terminada y comprobada el 30/12/2026; pendiente de la revisión del responsable
-**Siguiente tarea:** revisión de la Fase 2 por el responsable del proyecto. La Fase 3 **no empieza sin su autorización**.
+**Fase actual:** 3. Primeros animales
+**Estado:** funcional y comprobada el 31/12/2026, salvo la medición de rendimiento, que falta; pendiente de la revisión del responsable
+**Siguiente tarea:** medir el rendimiento con el equipo libre y revisión de la Fase 3 por el responsable del proyecto. La Fase 4 **no empieza sin su autorización**.
 
 Leyenda: [x] hecho y comprobado · [ ] pendiente
 
@@ -69,7 +69,7 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 - [x] Árboles y hierba se retiran al construir y vuelven al deshacer
 - [x] Guardar (F5) y cargar (F9), con copia de la partida anterior
 
-**Resultado esperado:** construir una pequeña granja sobre el terreno. **Conseguido.**
+**Resultado esperado:** construir una pequeña granja sobre el terreno. **Conseguido.** Autorizada y guardada en git el 31/12/2026.
 
 ### Pruebas realizadas
 - **49 pruebas automáticas superadas**: 35 de lógica y 14 en la escena real. Una abre el panel y construye con el ratón simulado un corral cerrado con puerta, bebedero y refugio.
@@ -93,13 +93,42 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 ---
 
 ## Fase 3. Primeros animales (tres vacas)
-- [ ] Núcleo de simulación separado de la presentación, con tres niveles de detalle
-- [ ] Movimiento dentro del corral, evitando vallas y agua
-- [ ] Animaciones, hambre, sed, descanso y salud
-- [ ] Alimentación e interacción con el entorno
-- [ ] Producción de leche
 
-**Resultado esperado:** tres vacas funcionales en un corral construido por el jugador. **Aquí se completa el primer prototipo jugable.**
+- [x] Simulación en C# puro, separada de la presentación
+- [x] Tres niveles de detalle según la distancia a la cámara
+- [x] Desplazamiento que evita vallas, edificios, agua, árboles, rocas y pendientes; las puertas abiertas dejan pasar
+- [x] Vaca articulada: camina apoyando los cascos en el terreno, pasta, come, bebe, se tumba y se levanta
+- [x] Hambre, sed, energía y salud; pasto, forraje, agua y descanso en el refugio
+- [x] Producción de leche según la alimentación y la salud
+- [x] Colocar, seleccionar y mover vacas; ficha individual, lista del rebaño y avisos
+- [x] Comederos que se vacían y se rellenan; bebederos con grifo
+- [x] Reloj de la granja con pausa y velocidad rápida
+- [x] Vacas, comederos y hora incluidos en la partida guardada
+
+**Resultado esperado:** tres vacas funcionales en un corral construido por el jugador. **Conseguido: el primer prototipo jugable está completo.**
+
+### Pruebas realizadas
+- **72 pruebas automáticas superadas**: 51 de lógica y 21 en la escena real.
+- Tres vacas viven dos días en un corral cerrado en cada nivel de detalle: ninguna se sale, ninguna enferma y hacen todas las actividades.
+- Un paso de 24 horas da el mismo resultado que 1.440 de un minuto. La leche producida cerca y lejos difiere menos de un 5 %.
+- Vistas cercana y lejana comprobadas en el juego compilado.
+- Coste solo de la simulación, con el equipo ocupado: 2.000 vacas repartidas por el mapa, 1,1 ms por fotograma de media, con picos de hasta 61 ms.
+
+### Ajustes tras la revisión del responsable
+- 31/12/2026: destellos blancos en las vacas. Un cálculo de brillo se disparaba en los bordes de cascos y patas, y otro en briznas de hierba vistas de canto. Corregidos, con una prueba que revisa todos los píxeles.
+
+### Limitaciones y errores conocidos
+- **Fotogramas por segundo sin medir**: el equipo estaba ejecutando otro juego y la cifra no sería fiable.
+- Los picos con miles de animales vienen de coincidir muchas decisiones en un fotograma. Con tres vacas no se notan; se repartirán en la Fase 11.
+- La leche se acumula en la ubre (16 L) y ahí se detiene: **ordeñar pertenece a la Fase 4**.
+- El forraje se rellena gratis hasta la Fase 4.
+- La salud baja sin comida o agua, pero las vacas no mueren. No hay enfermedades (Fase 5).
+- El pasto no se agota. Las vacas no beben del río ni del lago.
+- No entran en el establo ni en el granero; sí en el refugio.
+- Las vacas de pie pueden asomar la cabeza entre las tablas de una valla.
+- Las puertas nuevas miden al menos 2 m para que quepa una vaca.
+
+---
 
 ## Fase 4. Producción y economía
 - [ ] Recogida, almacenes e inventario

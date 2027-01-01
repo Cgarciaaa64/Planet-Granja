@@ -53,6 +53,19 @@ namespace ImperioAnimal.World
                 _objects[id].SetActive(!removed);
         }
 
+        public void CollectTrunks(Rect area, List<Vector3> circles)
+        {
+            const float margin = 3f; // Radio de la roca más grande.
+            _query.Clear();
+            _grid.Query(new Rect(area.x - margin, area.y - margin, area.width + margin * 2f, area.height + margin * 2f), _query);
+            foreach (int id in _query)
+            {
+                VegetationInstance item = map.instances[id];
+                if (_objects[id].activeSelf)
+                    circles.Add(new Vector3(item.position.x, item.position.z, map.blockingRadii[item.prototype] * item.scale));
+            }
+        }
+
         public bool IsRemoved(int id) => !_objects[id].activeSelf;
     }
 }

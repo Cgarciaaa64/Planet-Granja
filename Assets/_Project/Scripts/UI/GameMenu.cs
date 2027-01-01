@@ -16,7 +16,7 @@ namespace ImperioAnimal.UI
         [SerializeField] InputActionAsset inputActions;
 
         InputActionMap _map;
-        InputAction _toggleHelp, _toggleMenu, _toggleBuild, _save, _load;
+        InputAction _toggleHelp, _toggleMenu, _toggleBuild, _save, _load, _pause, _speed1, _speed2;
         VisualElement _root, _help, _menu;
         Toggle _edgePan;
 
@@ -29,6 +29,9 @@ namespace ImperioAnimal.UI
         public event Action BuildToggled;
         public event Action SaveRequested;
         public event Action LoadRequested;
+        public event Action PauseToggled;
+        /// <summary>Velocidad elegida con el teclado: 1 normal, 2 rápida.</summary>
+        public event Action<int> SpeedRequested;
 
         /// <summary>Se consulta antes de abrir el menú con Esc. Devuelve verdadero si la tecla ya se ha usado.</summary>
         public Func<bool> EscapeHandler { get; set; }
@@ -54,6 +57,9 @@ namespace ImperioAnimal.UI
             _toggleBuild = _map.FindAction("ToggleBuild", true);
             _save = _map.FindAction("Save", true);
             _load = _map.FindAction("Load", true);
+            _pause = _map.FindAction("Pause", true);
+            _speed1 = _map.FindAction("Speed1", true);
+            _speed2 = _map.FindAction("Speed2", true);
             _map.Enable();
             Refresh();
         }
@@ -77,6 +83,12 @@ namespace ImperioAnimal.UI
                 SaveRequested?.Invoke();
             if (_load.WasPressedThisFrame())
                 LoadRequested?.Invoke();
+            if (_pause.WasPressedThisFrame())
+                PauseToggled?.Invoke();
+            if (_speed1.WasPressedThisFrame())
+                SpeedRequested?.Invoke(1);
+            if (_speed2.WasPressedThisFrame())
+                SpeedRequested?.Invoke(2);
         }
 
         /// <summary>Aparta la ayuda mientras se construye, para no tapar el terreno.</summary>

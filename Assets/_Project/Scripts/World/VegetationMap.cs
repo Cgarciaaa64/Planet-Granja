@@ -16,6 +16,8 @@ namespace ImperioAnimal.World
     public sealed class VegetationMap : ScriptableObject
     {
         public GameObject[] prototypes = Array.Empty<GameObject>();
+        [Tooltip("Radio en metros que corta el paso de cada tipo, a escala 1.")]
+        public float[] blockingRadii = Array.Empty<float>();
         public VegetationInstance[] instances = Array.Empty<VegetationInstance>();
     }
 }

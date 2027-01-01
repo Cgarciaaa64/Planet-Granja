@@ -3,10 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using ImperioAnimal.Construction;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace ImperioAnimal.Editor
@@ -53,9 +51,10 @@ namespace ImperioAnimal.Editor
             {
                 Building("barn", "Granero", new Vector2(9f, 12f), 2f, 2.2f, Barn(p)),
                 Building("stable", "Establo", new Vector2(14f, 6.5f), 2f, 1.8f, Stable(p)),
-                Building("shelter", "Refugio", new Vector2(6f, 4f), 1.5f, 1.2f, Shelter(p)),
-                Equipment("feeder", "Comedero", new Vector2(2.6f, 1.1f), Feeder(p)),
-                Equipment("drinker", "Bebedero", new Vector2(2.2f, 0.9f), Drinker(p)),
+                Facility(Building("shelter", "Refugio", new Vector2(6f, 4f), 1.5f, 1.2f, Shelter(p)), FacilityKind.Shelter, 0f,
+                    Wall(0f, -1.8f, 5.9f, 0.3f), Wall(-2.8f, 0f, 0.3f, 3.9f), Wall(2.8f, 0f, 0.3f, 3.9f)),
+                Facility(Equipment("feeder", "Comedero", new Vector2(2.6f, 1.1f), Feeder(p), FeederHay(p), 0.44f), FacilityKind.Feeder, 40f),
+                Facility(Equipment("drinker", "Bebedero", new Vector2(2.2f, 0.9f), Drinker(p), DrinkerWater(p), 0.24f), FacilityKind.Drinker, 200f),
                 Fence("fence-wood", "Valla de madera", BuildableKind.Fence, FencePrefab("FenceWood", p.Planks, 0.075f, 1.25f, new[] { 0.35f, 0.7f, 1.05f }, new Vector2(0.045f, 0.13f), null)),
                 Fence("gate-wood", "Puerta de madera", BuildableKind.Gate, FencePrefab("GateWood", p.DarkPlanks, 0.11f, 1.45f, Array.Empty<float>(), default, WoodDoor(p))),
                 Fence("fence-wire", "Valla de alambre", BuildableKind.Fence, FencePrefab("FenceWire", p.Metal, 0.045f, 1.4f, new[] { 0.2f, 0.45f, 0.7f, 0.95f, 1.2f }, new Vector2(0.016f, 0.016f), null)),
@@ -195,9 +194,16 @@ namespace ImperioAnimal.Editor
                 b.Box(p.Planks, -w, w, 0.4f, 0.85f, side * d - 0.03f, side * d + 0.03f);
             }
             b.Box(p.DarkPlanks, -w, w, 0.38f, 0.44f, -d, d);
-            b.Box(p.Hay, -w + 0.03f, w - 0.03f, 0.44f, 0.8f, -d + 0.03f, d - 0.03f);
+            return b;
+        }
+
+        /// <summary>Forraje, medido desde el fondo del comedero.</summary>
+        static SolidBuilder FeederHay(Palette p)
+        {
+            var b = new SolidBuilder();
+            b.Box(p.Hay, -1.12f, 1.12f, 0f, 0.36f, -0.33f, 0.33f);
             for (int i = 0; i < 7; i++)
-                b.Box(p.Hay, new Vector3(-0.95f + i * 0.32f, 0.82f, (i % 3 - 1) * 0.1f), new Vector3(0.42f, 0.14f, 0.4f), Quaternion.Euler(i * 17f % 21f - 10f, i * 47f, i * 29f % 23f - 11f));
+                b.Box(p.Hay, new Vector3(-0.95f + i * 0.32f, 0.38f, (i % 3 - 1) * 0.1f), new Vector3(0.42f, 0.14f, 0.4f), Quaternion.Euler(i * 17f % 21f - 10f, i * 47f, i * 29f % 23f - 11f));
             return b;
         }
 
@@ -214,9 +220,16 @@ namespace ImperioAnimal.Editor
                 b.Box(p.Metal, side * w - 0.05f, side * w + 0.05f, 0.67f, 0.72f, -d, d);
             }
             b.Box(p.Metal, -w, w, 0.18f, 0.24f, -d, d);
-            b.Box(p.Water, -w + 0.03f, w - 0.03f, 0.24f, 0.6f, -d + 0.03f, d - 0.03f);
             b.Cylinder(p.Metal, new Vector3(w + 0.0f, -0.5f, 0f), 1.45f, 0.035f, 8);
             b.Beam(p.Metal, new Vector3(w, 0.93f, 0f), new Vector3(w - 0.25f, 0.93f, 0f), 0.05f, 0.05f);
+            return b;
+        }
+
+        /// <summary>Agua, medida desde el fondo del bebedero.</summary>
+        static SolidBuilder DrinkerWater(Palette p)
+        {
+            var b = new SolidBuilder();
+            b.Box(p.Water, -0.97f, 0.97f, 0f, 0.36f, -0.33f, 0.33f);
             return b;
         }
 
@@ -328,7 +341,7 @@ namespace ImperioAnimal.Editor
             return SavePrefab(root, name);
         }
 
-        static GameObject SolidPrefab(string name, SolidBuilder builder)
+        static GameObject SolidPrefab(string name, SolidBuilder builder, SolidBuilder content = null, float contentBase = 0f)
         {
             var root = new GameObject(name);
             Mesh mesh = SaveMesh(builder, name);
@@ -337,6 +350,12 @@ namespace ImperioAnimal.Editor
             var box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(bounds.center.x, bounds.max.y * 0.5f, bounds.center.z);
             box.size = new Vector3(bounds.size.x, bounds.max.y, bounds.size.z);
+            if (content != null)
+            {
+                Transform fill = Part(root, "Content", SaveMesh(content, name + "Content"), content.Materials);
+                fill.localPosition = Vector3.up * contentBase;
+                root.AddComponent<FillLevel>().Configure(fill);
+            }
             return SavePrefab(root, name);
         }
 
@@ -350,7 +369,7 @@ namespace ImperioAnimal.Editor
             d.maxHeightDifference = maxDifference;
         }, SolidPrefab(id, model));
 
-        static BuildableDefinition Equipment(string id, string label, Vector2 footprint, SolidBuilder model) => Define(id, d =>
+        static BuildableDefinition Equipment(string id, string label, Vector2 footprint, SolidBuilder model, SolidBuilder content, float contentBase) => Define(id, d =>
         {
             d.displayName = label;
             d.kind = BuildableKind.Object;
@@ -358,7 +377,23 @@ namespace ImperioAnimal.Editor
             d.footprint = footprint;
             d.clearMargin = 0.6f;
             d.maxHeightDifference = 0.45f;
-        }, SolidPrefab(id, model));
+        }, SolidPrefab(id, model, content, contentBase));
+
+        /// <summary>Añade el uso para los animales a fichas nuevas o creadas antes de la Fase 3.</summary>
+        static BuildableDefinition Facility(BuildableDefinition definition, FacilityKind kind, float capacity, params Rect[] walls)
+        {
+            if (definition.facility == FacilityKind.None)
+            {
+                definition.facility = kind;
+                definition.capacity = capacity;
+                definition.walls = walls;
+                EditorUtility.SetDirty(definition);
+            }
+            return definition;
+        }
+
+        /// <summary>Muro por su centro y su tamaño.</summary>
+        static Rect Wall(float x, float z, float width, float depth) => new Rect(x - width * 0.5f, z - depth * 0.5f, width, depth);
 
         static BuildableDefinition Fence(string id, string label, BuildableKind kind, GameObject prefab) => Define(id, d =>
         {
@@ -434,71 +469,16 @@ namespace ImperioAnimal.Editor
 
         static void RenderIcons(List<BuildableDefinition> items)
         {
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.6f, 0.68f, 0.78f);
-            RenderSettings.ambientEquatorColor = new Color(0.5f, 0.52f, 0.52f);
-            RenderSettings.ambientGroundColor = new Color(0.3f, 0.3f, 0.27f);
-            var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.9f;
-            sun.transform.rotation = Quaternion.Euler(42f, 200f, 0f);
-
-            var camera = new GameObject("Camera").AddComponent<Camera>();
-            camera.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Color.clear;
-            camera.allowHDR = false;
-            camera.fieldOfView = 25f;
-
-            const int size = 256;
-            var target = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
-            camera.targetTexture = target;
+            using var studio = new IconStudio();
             foreach (BuildableDefinition item in items)
             {
                 GameObject model = IconModel(item);
                 List<Mesh> trimmed = TrimBelowGround(model);
-                Bounds bounds = default;
-                bool first = true;
-                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
-                {
-                    if (first)
-                        bounds = renderer.bounds;
-                    else
-                        bounds.Encapsulate(renderer.bounds);
-                    first = false;
-                }
-                Quaternion view = Quaternion.Euler(item.kind == BuildableKind.Path ? 50f : 22f, 215f, 0f);
-                float distance = bounds.extents.magnitude / Mathf.Sin(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 0.9f;
-                camera.transform.SetPositionAndRotation(bounds.center - view * Vector3.forward * distance, view);
-                camera.nearClipPlane = 0.1f;
-                camera.farClipPlane = distance * 3f;
-                // El primer dibujado de una escena recién creada aún no tiene luz.
-                if (item == items[0])
-                    camera.Render();
-                camera.Render();
-
-                RenderTexture.active = target;
-                var image = new Texture2D(size, size, TextureFormat.RGBA32, false);
-                image.ReadPixels(new Rect(0, 0, size, size), 0, 0);
-                RenderTexture.active = null;
-                string path = $"{Models}/{item.id}_Icon.png";
-                File.WriteAllBytes(path, image.EncodeToPNG());
-                Object.DestroyImmediate(image);
+                item.icon = studio.Shoot(model, Quaternion.Euler(item.kind == BuildableKind.Path ? 50f : 22f, 215f, 0f), $"{Models}/{item.id}_Icon.png");
+                EditorUtility.SetDirty(item);
                 Object.DestroyImmediate(model);
                 trimmed.ForEach(Object.DestroyImmediate);
-
-                AssetDatabase.ImportAsset(path);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                importer.textureType = TextureImporterType.GUI;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = true;
-                importer.SaveAndReimport();
-                item.icon = Paths.Load<Texture2D>(path);
-                EditorUtility.SetDirty(item);
             }
-            camera.targetTexture = null;
-            target.Release();
         }
 
         /// <summary>Aplasta contra el suelo los cimientos y la parte enterrada de los postes.</summary>

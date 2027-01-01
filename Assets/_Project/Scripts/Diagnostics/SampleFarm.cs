@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Linq;
+using ImperioAnimal.Animals;
 using ImperioAnimal.Construction;
 using UnityEngine;
 
@@ -7,7 +9,7 @@ namespace ImperioAnimal.Diagnostics
     /// <summary>Granja de muestra construida con las mismas órdenes que usa el jugador.</summary>
     static class SampleFarm
     {
-        public static string Build(ConstructionSession session)
+        public static string Build(ConstructionSession session, AnimalSimulation animals)
         {
             var watch = Stopwatch.StartNew();
             BuildableCatalog c = session.State.Catalog;
@@ -33,7 +35,10 @@ namespace ImperioAnimal.Diagnostics
             Line("path-dirt", 60f, -49.5f, 108f, -49.5f);
             Gate(session, "gate-wood", new Vector2(81f, -45f), true);
             Gate(session, "gate-metal", new Vector2(81f, -54f), false);
-            return $"Granja de muestra: {session.State.Count} piezas, {rejected} órdenes rechazadas, {watch.Elapsed.TotalMilliseconds:F0} ms";
+            SpeciesDefinition cow = animals.Species.First();
+            for (int i = 0; i < 3; i++)
+                animals.TryAdd(cow, new Vector2(78f + i * 4f, -32f + i * 2f), 150f + i * 70f, out _);
+            return $"Granja de muestra: {session.State.Count} piezas, {animals.Animals.Count} vacas, {rejected} órdenes rechazadas, {watch.Elapsed.TotalMilliseconds:F0} ms";
         }
 
         static void Gate(ConstructionSession session, string id, Vector2 near, bool open)

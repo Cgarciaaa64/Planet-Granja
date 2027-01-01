@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
+using ImperioAnimal.Animals;
 using ImperioAnimal.Construction;
 using ImperioAnimal.UI;
 
@@ -8,18 +10,25 @@ namespace ImperioAnimal.Game
     /// <summary>Conecta el panel de construcción con la herramienta.</summary>
     sealed class ConstructionHud : IDisposable
     {
-        static readonly string[] Categories = { "Edificios", "Equipamiento", "Vallas", "Caminos" };
+        static readonly string[] Categories = { "Edificios", "Equipamiento", "Vallas", "Caminos", "Animales" };
+        const int AnimalCategory = 4;
 
         readonly ConstructionTool _tool;
         readonly BuildPanel _panel;
+        readonly AnimalSimulation _animals;
+        readonly AnimalTool _animalTool;
         string _lastHint;
 
-        public ConstructionHud(ConstructionTool tool, BuildPanel panel)
+        public ConstructionHud(ConstructionTool tool, BuildPanel panel, AnimalSimulation animals, AnimalTool animalTool)
         {
+            _animals = animals;
+            _animalTool = animalTool;
             _tool = tool;
             _panel = panel;
             BuildableCatalog catalog = tool.Session.State.Catalog;
-            panel.SetCatalog(Categories, catalog.items.Select(i => new BuildItem { Id = i.id, Name = i.displayName, Category = (int)i.category, Icon = i.icon }).ToArray());
+            IEnumerable<BuildItem> pieces = catalog.items.Select(i => new BuildItem { Id = i.id, Name = i.displayName, Category = (int)i.category, Icon = i.icon });
+            IEnumerable<BuildItem> species = animals.Species.Select(s => new BuildItem { Id = s.id, Name = s.displayName, Category = AnimalCategory, Icon = s.icon });
+            panel.SetCatalog(Categories, pieces.Concat(species).ToArray());
 
             panel.OpenChanged += OnOpenChanged;
             panel.ItemClicked += OnItemClicked;
@@ -29,8 +38,13 @@ namespace ImperioAnimal.Game
             panel.MoveClicked += tool.BeginMove;
             panel.DeleteClicked += tool.DeleteSelected;
             panel.GateClicked += tool.ToggleSelectedGate;
+            panel.RefillClicked += OnRefillClicked;
+            animalTool.Changed += Refresh;
+            animals.Added += OnHerdChanged;
+            animals.Removed += OnHerdChanged;
             tool.Changed += Refresh;
             tool.Rejected += OnRejected;
+            OnHerdChanged(null);
             Refresh();
         }
 
@@ -44,6 +58,10 @@ namespace ImperioAnimal.Game
             _panel.MoveClicked -= _tool.BeginMove;
             _panel.DeleteClicked -= _tool.DeleteSelected;
             _panel.GateClicked -= _tool.ToggleSelectedGate;
+            _panel.RefillClicked -= OnRefillClicked;
+            _animalTool.Changed -= Refresh;
+            _animals.Added -= OnHerdChanged;
+            _animals.Removed -= OnHerdChanged;
             _tool.Changed -= Refresh;
             _tool.Rejected -= OnRejected;
         }
@@ -51,8 +69,14 @@ namespace ImperioAnimal.Game
         /// <summary>El texto de ayuda depende del cursor, así que se revisa en cada fotograma.</summary>
         public void Tick()
         {
+            RefreshFacility();
             bool warning = _tool.Issue != PlacementIssue.None;
             string hint = warning ? Describe(_tool.Issue) : HintFor(_tool);
+            if (_animalTool.IsActive)
+            {
+                warning = !_animalTool.CanPlaceHere;
+                hint = warning ? "Aquí no puede estar" : _animalTool.IsMoving ? "Clic: dejar aquí  ·  Clic derecho: cancelar" : "Clic: colocar la vaca  ·  Clic derecho: terminar";
+            }
             if (hint == _lastHint)
                 return;
             _lastHint = hint;
@@ -61,21 +85,57 @@ namespace ImperioAnimal.Game
 
         void OnOpenChanged(bool open)
         {
-            if (!open)
-                _tool.SelectItem(null);
+            if (open)
+                return;
+            _tool.SelectItem(null);
+            if (_animalTool.IsActive)
+                _animalTool.CancelStep();
         }
 
         void OnItemClicked(string id)
         {
+            SpeciesDefinition species = _animals.Species.FirstOrDefault(s => s.id == id);
+            if (species != null)
+            {
+                bool wasActive = _animalTool.ActiveSpecies == species;
+                _tool.SelectItem(null);
+                _animalTool.BeginPlacing(wasActive ? null : species);
+                return;
+            }
+            _animalTool.BeginPlacing(null);
             BuildableDefinition item = _tool.Session.State.Catalog.Get(id);
             _tool.SelectItem(_tool.Mode == ToolMode.Place && _tool.ActiveItem == item ? null : item);
+        }
+
+        void OnRefillClicked() => _animals.Facilities.Refill(_tool.SelectedId);
+
+        void OnHerdChanged(Animal _)
+        {
+            foreach (SpeciesDefinition species in _animals.Species)
+            {
+                int left = _animals.AvailableOf(species);
+                _panel.SetItemState(species.id, left > 0 ? $"{species.displayName} (quedan {left})" : $"{species.displayName} (ninguna)", left > 0);
+            }
+        }
+
+        /// <summary>El contenido de comederos y bebederos cambia solo, sin que intervenga el jugador.</summary>
+        void RefreshFacility()
+        {
+            if (!_animals.Facilities.TryGet(_tool.SelectedId, out Facility facility) || facility.Capacity <= 0f)
+            {
+                _panel.SetSelectionInfo(null, false);
+                return;
+            }
+            float amount = _animals.Facilities.AmountIn(facility.Id);
+            bool feeder = facility.Kind == FacilityKind.Feeder;
+            _panel.SetSelectionInfo(feeder ? $"Forraje: {amount:F0} de {facility.Capacity:F0} kg" : $"Agua: {amount:F0} de {facility.Capacity:F0} L (se rellena sola)", feeder && amount < facility.Capacity - 0.5f);
         }
 
         void OnRejected(PlacementIssue issue) => _panel.ShowToast(Describe(issue));
 
         void Refresh()
         {
-            _panel.SetActiveItem(_tool.Mode == ToolMode.Place ? _tool.ActiveItem.id : null);
+            _panel.SetActiveItem(_tool.Mode == ToolMode.Place ? _tool.ActiveItem.id : _animalTool.IsActive && !_animalTool.IsMoving ? _animalTool.ActiveSpecies.id : null);
             _panel.SetGrid(_tool.GridEnabled);
             _panel.SetHistory(_tool.Session.CanUndo, _tool.Session.CanRedo);
 
@@ -115,6 +175,7 @@ namespace ImperioAnimal.Game
             PlacementIssue.Overlap => "Ese sitio ya está ocupado",
             PlacementIssue.TooShort => "Demasiado corto",
             PlacementIssue.TooLong => "Demasiado largo: máximo 150 m por línea",
+            PlacementIssue.AnimalInTheWay => "Hay un animal en medio",
             PlacementIssue.NeedsFence => "Coloca la puerta sobre una valla",
             _ => string.Empty,
         };

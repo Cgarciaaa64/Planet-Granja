@@ -1,0 +1,34 @@
+.left { position: absolute; left: 20px; top: 20px; width: 330px; align-items: flex-start; }
+.clock-panel { flex-direction: row; align-items: center; padding: 8px 10px 8px 16px; }
+.clock { width: 132px; font-size: 16px; color: rgb(240, 244, 232); }
+.speed {
+    height: 30px; margin: 0 0 0 5px; padding: 0 10px; font-size: 13px;
+    color: rgb(214, 222, 208); background-color: rgba(255, 255, 255, 0.07);
+    border-width: 0; border-radius: 6px;
+}
+.speed:hover { background-color: rgba(255, 255, 255, 0.16); }
+.speed.active { background-color: rgb(92, 128, 52); color: rgb(255, 255, 255); }
+.herd { margin-top: 10px; }
+.herd-row {
+    width: 260px; margin: 0 0 6px 0; padding: 6px 12px;
+    align-items: flex-start; justify-content: center;
+    background-color: rgba(18, 30, 24, 0.80);
+    border-width: 0; border-left-width: 4px; border-left-color: rgb(120, 168, 74); border-radius: 6px;
+}
+.herd-row:hover { background-color: rgba(46, 66, 54, 0.95); }
+.herd-row.active { background-color: rgba(72, 98, 48, 0.95); }
+.herd-row.alert { border-left-color: rgb(214, 84, 52); }
+.herd-name { margin: 0; padding: 0; font-size: 14px; color: rgb(240, 244, 232); }
+.herd-status { margin: 0; padding: 0; font-size: 12px; color: rgb(190, 202, 184); }
+.animal { position: absolute; right: 20px; top: 20px; width: 270px; }
+.description { font-size: 13px; color: rgb(190, 202, 184); white-space: normal; }
+.activity { font-size: 14px; color: rgb(214, 226, 150); margin: 6px 0 8px 0; }
+.bar { margin-bottom: 8px; }
+.bar-texts { flex-direction: row; justify-content: space-between; }
+.bar-label { font-size: 13px; color: rgb(226, 232, 222); }
+.bar-value { font-size: 13px; color: rgb(190, 202, 184); }
+.bar-track { height: 8px; margin-top: 3px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.12); }
+.bar-fill { height: 8px; border-radius: 4px; background-color: rgb(120, 172, 72); }
+.bar-fill.low { background-color: rgb(222, 168, 58); }
+.bar-fill.critical { background-color: rgb(214, 72, 48); }
+.bar-fill.neutral { background-color: rgb(228, 232, 224); }

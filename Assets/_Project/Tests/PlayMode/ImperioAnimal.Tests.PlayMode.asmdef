@@ -1,7 +1,7 @@
 {
     "name": "ImperioAnimal.Tests.PlayMode",
     "rootNamespace": "ImperioAnimal.Tests.PlayMode",
-    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.Construction","ImperioAnimal.UI","ImperioAnimal.Game","Unity.InputSystem","Unity.InputSystem.TestFramework","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+    "references": ["ImperioAnimal.Core","ImperioAnimal.World","ImperioAnimal.CameraSystem","ImperioAnimal.Construction","ImperioAnimal.Animals","ImperioAnimal.UI","ImperioAnimal.Game","Unity.InputSystem","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime","Unity.InputSystem.TestFramework","UnityEngine.TestRunner","UnityEditor.TestRunner"],
     "includePlatforms": [],
     "autoReferenced": false,
     "overrideReferences": true,

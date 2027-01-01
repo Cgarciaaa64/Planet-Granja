@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using ImperioAnimal.Animals;
 using ImperioAnimal.CameraSystem;
 using ImperioAnimal.Construction;
+using ImperioAnimal.Core;
 using ImperioAnimal.UI;
 using ImperioAnimal.World;
 using UnityEngine;
@@ -25,11 +27,19 @@ namespace ImperioAnimal.Game
             public BuildableCatalog catalog;
             public ConstructionView constructionView;
             public ConstructionTool constructionTool;
+            public AnimalPanel animalPanel;
+            public SpeciesDefinition[] species;
+            public SimulationSettings simulationSettings;
+            public HerdView herdView;
+            public AnimalTool animalTool;
         }
 
         [SerializeField] References references;
 
+        const float MaxFrameSeconds = 0.1f;
+
         ConstructionHud _hud;
+        AnimalHud _animalHud;
 
         public WorldRuntime World => references.world;
         public VegetationSpawner Vegetation => references.vegetation;
@@ -37,7 +47,12 @@ namespace ImperioAnimal.Game
         public GameMenu Menu => references.menu;
         public BuildPanel BuildPanel => references.buildPanel;
         public ConstructionTool Tool => references.constructionTool;
+        public AnimalTool AnimalTool => references.animalTool;
+        public HerdView HerdView => references.herdView;
+        public AnimalPanel AnimalPanel => references.animalPanel;
         public ConstructionSession Construction { get; private set; }
+        public AnimalSimulation Animals { get; private set; }
+        public SimulationClock Clock { get; } = new SimulationClock();
 
         /// <summary>Archivo de la partida; las pruebas usan uno propio.</summary>
         public string SavePath { get; set; }
@@ -56,9 +71,15 @@ namespace ImperioAnimal.Game
 
             Construction = new ConstructionSession(references.catalog, World, Vegetation);
             references.constructionView.Initialize(Construction.State, World, Vegetation, references.groundCover);
-            Tool.Initialize(Construction, references.constructionView, World, CameraRig.GetComponent<Camera>());
+            var camera = CameraRig.GetComponent<Camera>();
+            Tool.Initialize(Construction, references.constructionView, World, camera);
             Tool.IsPointerOverUI = Menu.IsPointerOver;
-            _hud = new ConstructionHud(Tool, BuildPanel);
+            StartAnimals(camera);
+            _hud = new ConstructionHud(Tool, BuildPanel, Animals, AnimalTool);
+            _animalHud = new AnimalHud(Animals, AnimalTool, Clock, AnimalPanel, BuildPanel);
+            _animalHud.FocusRequested += LookAt;
+            Menu.PauseToggled += _animalHud.TogglePause;
+            Menu.SpeedRequested += _animalHud.SetSpeed;
 
             BuildPanel.OpenChanged += Menu.SuppressHelp;
             Menu.SetEdgePan(CameraRig.EdgePanEnabled);
@@ -71,11 +92,34 @@ namespace ImperioAnimal.Game
             Menu.LoadRequested += Load;
         }
 
-        void Update() => _hud?.Tick();
+        void StartAnimals(Camera camera)
+        {
+            ConstructionState state = Construction.State;
+            var navigation = new NavGrid(World, new FarmObstacles(state, Vegetation));
+            Animals = new AnimalSimulation(references.species, World, navigation, new FacilityRegistry(state), references.simulationSettings, point => !state.IsGroundCovered(point));
+            Construction.Rules.IsOccupied = Animals.IsOccupied;
+            HerdView.Initialize(Animals, World, references.constructionView);
+            AnimalTool.Initialize(Animals, HerdView, World, camera);
+            AnimalTool.IsPointerOverUI = Menu.IsPointerOver;
+            Tool.SelectElsewhere = AnimalTool.TrySelectAt;
+            AnimalTool.Changed += OnAnimalToolChanged;
+        }
+
+        void Update()
+        {
+            if (Animals == null)
+                return;
+            float seconds = Menu.IsMenuOpen ? 0f : Clock.Advance(Mathf.Min(Time.unscaledDeltaTime, MaxFrameSeconds));
+            Animals.Tick(seconds, CameraRig.transform.position);
+            HerdView.Refresh(seconds);
+            _hud.Tick();
+            _animalHud.Tick();
+        }
 
         void OnDestroy()
         {
             _hud?.Dispose();
+            _animalHud?.Dispose();
             if (Menu == null)
                 return;
             if (BuildPanel != null)
@@ -92,7 +136,7 @@ namespace ImperioAnimal.Game
         {
             try
             {
-                SaveFile.Write(SavePath, new GameSave { world = WorldId, construction = Construction.State.Capture() });
+                SaveFile.Write(SavePath, new GameSave { world = WorldId, construction = Construction.State.Capture(), herd = Animals.Capture(), hours = Clock.Hours });
                 BuildPanel.ShowToast("Partida guardada");
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -110,14 +154,17 @@ namespace ImperioAnimal.Game
                 return;
             }
             Tool.SelectItem(null);
-            int skipped = Construction.Restore(save.construction);
-            BuildPanel.ShowToast(skipped == 0 ? "Partida cargada" : $"Partida cargada; {skipped} piezas ya no existen");
+            AnimalTool.BeginPlacing(null);
+            // Primero lo construido: los animales necesitan sus comederos.
+            int skipped = Construction.Restore(save.construction) + Animals.Restore(save.herd);
+            Clock.Restore(save.hours);
+            BuildPanel.ShowToast(skipped == 0 ? "Partida cargada" : $"Partida cargada; {skipped} elementos ya no existen");
         }
 
         /// <summary>Esc cierra primero lo que esté más a mano; solo si no hay nada, abre el menú.</summary>
         bool CloseOneLevel()
         {
-            if (Tool.CancelStep())
+            if (Tool.CancelStep() || AnimalTool.CancelStep())
                 return true;
             if (!BuildPanel.IsOpen)
                 return false;
@@ -128,7 +175,24 @@ namespace ImperioAnimal.Game
         void OnMenuToggled(bool open)
         {
             CameraRig.InputBlocked = open;
-            Tool.InputBlocked = open;
+            AnimalTool.InputBlocked = open;
+            OnAnimalToolChanged();
+        }
+
+        /// <summary>Solo una herramienta escucha al ratón: mientras se coloca un animal, la de construcción espera.</summary>
+        void OnAnimalToolChanged()
+        {
+            Tool.InputBlocked = Menu.IsMenuOpen || AnimalTool.IsActive;
+            if (AnimalTool.SelectedId != 0 && Tool.SelectedId != 0)
+                Tool.CancelStep();
+        }
+
+        void LookAt(Animal animal)
+        {
+            CameraRigState view = CameraRig.Rig.Target;
+            view.Focus = new Vector3(animal.position.x, 0f, animal.position.y);
+            view.Distance = Mathf.Min(view.Distance, 22f);
+            CameraRig.Rig.SetTarget(view);
         }
 
         void OnBuildToggled() => BuildPanel.SetOpen(!BuildPanel.IsOpen);

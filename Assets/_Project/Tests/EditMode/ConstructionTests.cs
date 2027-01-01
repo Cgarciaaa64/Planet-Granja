@@ -11,7 +11,7 @@ namespace ImperioAnimal.Tests.EditMode
 {
     public sealed class ConstructionTests
     {
-        sealed class FakeVegetation : IVegetation
+        internal sealed class FakeVegetation : IVegetation
         {
             public readonly List<Vector2> Plants = new List<Vector2>();
             public readonly HashSet<int> Removed = new HashSet<int>();
@@ -22,6 +22,15 @@ namespace ImperioAnimal.Tests.EditMode
                 {
                     if (!Removed.Contains(i) && area.Contains(Plants[i], margin))
                         results.Add(i);
+                }
+            }
+
+            public void CollectTrunks(Rect area, List<Vector3> circles)
+            {
+                for (int i = 0; i < Plants.Count; i++)
+                {
+                    if (!Removed.Contains(i))
+                        circles.Add(new Vector3(Plants[i].x, Plants[i].y, 0.4f));
                 }
             }
 

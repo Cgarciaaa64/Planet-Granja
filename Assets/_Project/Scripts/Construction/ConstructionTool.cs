@@ -52,6 +52,9 @@ namespace ImperioAnimal.Construction
         public bool InputBlocked { get; set; }
         public Func<Vector2, bool> IsPointerOverUI { get; set; }
 
+        /// <summary>Consulta previa al seleccionar: devuelve verdadero si otro sistema se queda con el clic.</summary>
+        public Func<Vector2, bool> SelectElsewhere { get; set; }
+
         /// <summary>Ha cambiado la herramienta, la selección, la cuadrícula o el historial.</summary>
         public event Action Changed;
         /// <summary>El jugador ha intentado construir donde no se puede.</summary>
@@ -192,7 +195,7 @@ namespace ImperioAnimal.Construction
             if (Mode == ToolMode.Select)
             {
                 if (click)
-                    Select(Pick(ray, point, onWorld));
+                    Select(SelectElsewhere != null && SelectElsewhere(pointer) ? 0 : Pick(ray, point, onWorld));
             }
             else if (!onWorld)
             {

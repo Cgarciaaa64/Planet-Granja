@@ -5,6 +5,8 @@
         <ui:Label name="toast" class="toast hidden" picking-mode="Ignore" />
         <ui:VisualElement name="selection" class="panel selection hidden">
             <ui:Label name="selection-name" class="title" />
+            <ui:Label name="selection-info" class="info hidden" />
+            <ui:Button name="refill" class="button primary hidden" text="Rellenar" focusable="false" />
             <ui:Button name="gate" class="button primary" focusable="false" />
             <ui:Button name="move" text="Mover (M)" class="button" focusable="false" />
             <ui:Button name="delete" text="Eliminar (Supr)" class="button danger" focusable="false" />

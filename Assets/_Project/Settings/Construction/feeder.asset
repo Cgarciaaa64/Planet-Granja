@@ -24,3 +24,6 @@ MonoBehaviour:
   sectionLength: 3
   maxHeightDifference: 0.45
   clearMargin: 0.6
+  facility: 1
+  capacity: 40
+  walls: []

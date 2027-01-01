@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using ImperioAnimal.Core;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace ImperioAnimal.Construction
         TooShort,
         TooLong,
         NeedsFence,
+        AnimalInTheWay,
     }
 
     /// <summary>Decide si una pieza cabe en un sitio. No modifica nada.</summary>
@@ -27,6 +29,9 @@ namespace ImperioAnimal.Construction
         readonly ConstructionState _state;
         readonly IWorldGround _ground;
         readonly List<PlacedRecord> _nearby = new List<PlacedRecord>();
+
+        /// <summary>Consulta opcional: ¿hay algún ser vivo en esta zona?</summary>
+        public Func<OrientedRect, bool> IsOccupied { get; set; }
 
         public PlacementRules(ConstructionState state, IWorldGround ground)
         {
@@ -68,6 +73,8 @@ namespace ImperioAnimal.Construction
                 if (other.id != ignoreId && Conflicts(definition, record, footprint, other))
                     return PlacementIssue.Overlap;
             }
+            if (definition.kind != BuildableKind.Path && IsOccupied != null && IsOccupied(footprint))
+                return PlacementIssue.AnimalInTheWay;
             return PlacementIssue.None;
         }
 

@@ -1,3 +1,4 @@
+using ImperioAnimal.Animals;
 using ImperioAnimal.CameraSystem;
 using ImperioAnimal.Construction;
 using ImperioAnimal.Diagnostics;
@@ -17,9 +18,17 @@ namespace ImperioAnimal.Editor
     /// <summary>Monta la escena jugable a partir de los recursos generados.</summary>
     static class SceneAssembler
     {
-        public static void Assemble(WorldDefinition definition, TerrainData[] tiles, VegetationMap vegetation, BuildableCatalog catalog)
+        public static void Assemble()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Los recursos se cargan después de abrir la escena, porque abrirla descarga los que estuvieran en memoria.
+            var definition = Paths.Load<WorldDefinition>(Paths.WorldDefinition);
+            var vegetation = Paths.Load<VegetationMap>(TerrainBaker.VegetationPath);
+            var catalog = Paths.Load<BuildableCatalog>(ConstructionFactory.CatalogPath);
+            var cow = Paths.Load<SpeciesDefinition>(CowFactory.SpeciesPath);
+            var tiles = new TerrainData[definition.tilesPerSide * definition.tilesPerSide];
+            for (int i = 0; i < tiles.Length; i++)
+                tiles[i] = Paths.Load<TerrainData>(TerrainBaker.TilePath(i % definition.tilesPerSide, i / definition.tilesPerSide));
             var input = Paths.Load<InputActionAsset>(Paths.InputActions);
 
             WorldRuntime world = CreateWorld(definition, tiles);
@@ -42,6 +51,7 @@ namespace ImperioAnimal.Editor
 
             PanelSettings panel = CreatePanelSettings();
             BuildPanel buildPanel = CreateInterface<BuildPanel>("Build Panel", panel, "BuildPanel.uxml", 0);
+            AnimalPanel animalPanel = CreateInterface<AnimalPanel>("Animal Panel", panel, "AnimalPanel.uxml", 1);
             GameMenu menu = CreateInterface<GameMenu>("Interface", panel, "GameMenu.uxml", 10);
             menu.Configure(input);
 
@@ -52,6 +62,12 @@ namespace ImperioAnimal.Editor
                 ConstructionFactory.Ghost("GhostValid", new Color(0.35f, 0.95f, 0.4f, 0.42f), 0.5f),
                 ConstructionFactory.Ghost("GhostInvalid", new Color(1f, 0.22f, 0.15f, 0.5f), 0.5f),
                 ConstructionFactory.Ghost("Highlight", new Color(1f, 0.93f, 0.55f, 0.16f), 0.75f));
+
+            var herd = new GameObject("Herd");
+            var herdView = herd.AddComponent<HerdView>();
+            herdView.Configure(ConstructionFactory.Ghost("Marker", new Color(1f, 0.86f, 0.25f, 0.9f), 0.1f));
+            var animalTool = herd.AddComponent<AnimalTool>();
+            animalTool.Configure(input, Paths.Load<Material>(Paths.Materials + "/GhostValid.mat"), Paths.Load<Material>(Paths.Materials + "/GhostInvalid.mat"));
 
             var game = new GameObject("Game").AddComponent<GameBootstrap>();
             game.Configure(new GameBootstrap.References
@@ -65,6 +81,11 @@ namespace ImperioAnimal.Editor
                 catalog = catalog,
                 constructionView = view,
                 constructionTool = tool,
+                animalPanel = animalPanel,
+                species = new[] { cow },
+                simulationSettings = Paths.LoadOrCreate<SimulationSettings>(CowFactory.SettingsPath),
+                herdView = herdView,
+                animalTool = animalTool,
             });
             new GameObject("Diagnostics").AddComponent<CaptureTour>().Configure(game);
 

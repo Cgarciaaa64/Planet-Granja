@@ -24,3 +24,21 @@ MonoBehaviour:
   sectionLength: 3
   maxHeightDifference: 1.2
   clearMargin: 1.5
+  facility: 3
+  capacity: 0
+  walls:
+  - serializedVersion: 2
+    x: -2.95
+    y: -1.9499999
+    width: 5.9
+    height: 0.3
+  - serializedVersion: 2
+    x: -2.95
+    y: -1.95
+    width: 0.3
+    height: 3.9
+  - serializedVersion: 2
+    x: 2.6499999
+    y: -1.95
+    width: 0.3
+    height: 3.9

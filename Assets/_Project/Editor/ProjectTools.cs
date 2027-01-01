@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using ImperioAnimal.Construction;
 using ImperioAnimal.World;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -41,15 +40,23 @@ namespace ImperioAnimal.Editor
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.Scene);
         }
 
+        [MenuItem("Imperio Animal/Regenerar animales")]
+        public static void RegenerateAnimals()
+        {
+            CowFactory.Create();
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.Scene);
+        }
+
         static void BuildWorldAssets()
         {
             FontFactory.Create();
             VegetationFactory.Library plants = VegetationFactory.CreateAll();
             var definition = Paths.LoadOrCreate<WorldDefinition>(Paths.WorldDefinition);
-            var tiles = TerrainBaker.BakeTiles(definition, plants);
-            VegetationMap vegetation = TerrainBaker.BakeVegetation(definition, plants);
-            BuildableCatalog catalog = ConstructionFactory.CreateAll();
-            SceneAssembler.Assemble(definition, tiles, vegetation, catalog);
+            TerrainBaker.BakeTiles(definition, plants);
+            TerrainBaker.BakeVegetation(definition, plants);
+            ConstructionFactory.CreateAll();
+            CowFactory.Create();
+            SceneAssembler.Assemble();
             AssetDatabase.SaveAssets();
         }
 

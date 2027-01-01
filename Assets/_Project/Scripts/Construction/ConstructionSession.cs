@@ -13,7 +13,7 @@ namespace ImperioAnimal.Construction
     public sealed class ConstructionSession
     {
         const int HistoryLimit = 200;
-        const float MinGateLength = 1.5f;
+        const float MinGateLength = 2f;
         const float MaxGateLength = 5f;
         const float JointRadius = 1.2f;
         const float AlignDegrees = 8f;

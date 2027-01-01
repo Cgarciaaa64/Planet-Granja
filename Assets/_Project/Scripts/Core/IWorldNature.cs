@@ -11,6 +11,9 @@ namespace ImperioAnimal.Core
         void FindInArea(in OrientedRect area, float margin, List<int> results);
 
         void SetRemoved(int id, bool removed);
+
+        /// <summary>Añade los troncos y rocas de la zona como círculos: x, z y radio.</summary>
+        void CollectTrunks(Rect area, List<Vector3> circles);
     }
 
     /// <summary>Hierba del suelo, que desaparece bajo lo construido.</summary>

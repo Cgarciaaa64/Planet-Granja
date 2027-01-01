@@ -48,3 +48,5 @@
     font-size: 16px; border-radius: 8px;
     color: rgb(255, 255, 255); background-color: rgba(18, 30, 24, 0.92);
 }
+.info { font-size: 14px; color: rgb(214, 226, 150); margin-bottom: 8px; }
+.card:disabled { opacity: 0.45; }

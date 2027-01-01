@@ -29,7 +29,7 @@ namespace ImperioAnimal.Tests.PlayMode
         {
             yield return LoadWorld();
             var documents = Object.FindObjectsByType<UIDocument>();
-            Assert.That(documents.Length, Is.EqualTo(2));
+            Assert.That(documents.Length, Is.EqualTo(3));
             foreach (var document in documents)
             {
                 document.rootVisualElement.Query<TextElement>().ForEach(text =>

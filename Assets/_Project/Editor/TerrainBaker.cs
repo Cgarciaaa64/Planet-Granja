@@ -14,6 +14,10 @@ namespace ImperioAnimal.Editor
         const int SplatResolution = 512;
         const int DetailResolution = 512;
 
+        public const string VegetationPath = Paths.Terrain + "/VegetationMap.asset";
+
+        public static string TilePath(int x, int z) => $"{Paths.Terrain}/Tile_{x}_{z}.asset";
+
         struct Cell
         {
             public float Height, Slope;
@@ -38,7 +42,7 @@ namespace ImperioAnimal.Editor
             {
                 int tileX = i % side, tileZ = i / side;
                 EditorUtility.DisplayProgressBar("Imperio Animal", $"Terreno {i + 1} de {tiles.Length}", i / (float)tiles.Length);
-                tiles[i] = BakeTile(world, sampler, world.GetTileOrigin(tileX, tileZ), $"{Paths.Terrain}/Tile_{tileX}_{tileZ}.asset", layers, details, i);
+                tiles[i] = BakeTile(world, sampler, world.GetTileOrigin(tileX, tileZ), TilePath(tileX, tileZ), layers, details, i);
             }
             EditorUtility.ClearProgressBar();
             return tiles;
@@ -181,12 +185,13 @@ namespace ImperioAnimal.Editor
 
             var map = ScriptableObject.CreateInstance<VegetationMap>();
             map.prototypes = prototypes.ToArray();
+            map.blockingRadii = prototypes.ConvertAll(p => p.name.StartsWith("Rock") ? 0.95f : p.name.StartsWith("Shrub") ? 0.45f : 0.3f).ToArray();
             var all = new List<VegetationInstance>();
             foreach (List<VegetationInstance> row in rows)
                 all.AddRange(row);
             map.instances = all.ToArray();
             Debug.Log($"[Mundo] {all.Count} elementos de vegetación.");
-            return Paths.Save(map, $"{Paths.Terrain}/VegetationMap.asset");
+            return Paths.Save(map, VegetationPath);
         }
 
         static TerrainLayer Layer(string name, float tileSize, float normalScale)

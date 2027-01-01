@@ -81,7 +81,7 @@ namespace ImperioAnimal.Diagnostics
 
             var report = new StringBuilder();
             if (stops == FarmStops)
-                report.AppendLine(SampleFarm.Build(game.Construction));
+                report.AppendLine(SampleFarm.Build(game.Construction, game.Animals));
             report.AppendLine($"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {Screen.width}x{Screen.height}");
             for (int s = 0; s < count; s++)
             {

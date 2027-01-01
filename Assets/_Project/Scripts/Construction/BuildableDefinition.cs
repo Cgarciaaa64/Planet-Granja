@@ -11,6 +11,15 @@ namespace ImperioAnimal.Construction
         Path,
     }
 
+    /// <summary>Para qué le sirve a un animal.</summary>
+    public enum FacilityKind
+    {
+        None,
+        Feeder,
+        Drinker,
+        Shelter,
+    }
+
     public enum BuildableCategory
     {
         Buildings,
@@ -48,6 +57,13 @@ namespace ImperioAnimal.Construction
         [Min(0f)] public float maxHeightDifference = 1f;
         [Tooltip("Vegetación que se retira alrededor de la huella.")]
         [Min(0f)] public float clearMargin = 0.5f;
+
+        [Header("Animales")]
+        public FacilityKind facility;
+        [Tooltip("Kilos de forraje o litros de agua que caben.")]
+        [Min(0f)] public float capacity;
+        [Tooltip("Muros que cortan el paso, en metros desde el centro. Sin muros, toda la huella es un obstáculo.")]
+        public Rect[] walls = System.Array.Empty<Rect>();
 
         public bool IsLinear => kind != BuildableKind.Object;
         public bool IsFenceLike => kind == BuildableKind.Fence || kind == BuildableKind.Gate;
