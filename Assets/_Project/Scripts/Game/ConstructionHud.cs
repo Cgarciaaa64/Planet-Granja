@@ -35,6 +35,8 @@ namespace ImperioAnimal.Game
 
             panel.OpenChanged += OnOpenChanged;
             panel.ItemClicked += OnItemClicked;
+            panel.SexClicked += animalTool.SetSex;
+            panel.CategoryChanged += RefreshSex;
             panel.GridChanged += tool.SetGrid;
             panel.UndoClicked += tool.Undo;
             panel.RedoClicked += tool.Redo;
@@ -57,6 +59,8 @@ namespace ImperioAnimal.Game
         {
             _panel.OpenChanged -= OnOpenChanged;
             _panel.ItemClicked -= OnItemClicked;
+            _panel.SexClicked -= _animalTool.SetSex;
+            _panel.CategoryChanged -= RefreshSex;
             _panel.GridChanged -= _tool.SetGrid;
             _panel.UndoClicked -= _tool.Undo;
             _panel.RedoClicked -= _tool.Redo;
@@ -82,7 +86,7 @@ namespace ImperioAnimal.Game
             if (_animalTool.IsActive)
             {
                 warning = !_animalTool.CanPlaceHere;
-                hint = warning ? "Aquí no puede estar" : _animalTool.IsMoving ? "Clic: dejar aquí  ·  Clic derecho: cancelar" : "Clic: colocar la vaca  ·  Clic derecho: terminar";
+                hint = warning ? "Aquí no puede estar" : _animalTool.IsMoving ? "Clic: dejar aquí  ·  Clic derecho: cancelar" : $"Clic: colocar  ·  {_animalTool.ActiveSpecies.LabelFor(_animalTool.PlaceFemale, true)}  ·  Clic derecho: terminar";
             }
             if (!warning && _tool.CurrentCost > 0)
                 hint = $"{Money.Text(_tool.CurrentCost)}  ·  {hint}";
@@ -130,7 +134,9 @@ namespace ImperioAnimal.Game
         void OnRefillClicked()
         {
             float kilos = _business.RefillFeeder(_tool.SelectedId);
-            _panel.ShowToast(kilos >= 0.5f ? $"{kilos:F0} kg de forraje al comedero" : "No queda forraje: cómpralo en Cuentas (C)");
+            _animals.Facilities.TryGet(_tool.SelectedId, out Facility facility);
+            string feed = _business.Find(facility.Content).displayName.ToLower();
+            _panel.ShowToast(kilos >= 0.5f ? $"{kilos:F0} kg de {feed} al comedero" : $"No queda {feed}: cómpralo en Cuentas (C)");
         }
 
         /// <summary>Tras cargar una partida cambian los precios y la dotación.</summary>
@@ -157,8 +163,10 @@ namespace ImperioAnimal.Game
             }
             float amount = _animals.Facilities.AmountIn(facility.Id);
             bool feeder = facility.Kind == FacilityKind.Feeder;
-            _panel.SetSelectionInfo(feeder ? $"Forraje: {amount:F0} de {facility.Capacity:F0} kg" : $"Agua: {amount:F0} de {facility.Capacity:F0} L (se rellena sola)", feeder && amount < facility.Capacity - 0.5f);
+            _panel.SetSelectionInfo(feeder ? $"{_business.Find(facility.Content).displayName}: {amount:F0} de {facility.Capacity:F0} kg" : $"Agua: {amount:F0} de {facility.Capacity:F0} L (se rellena sola)", feeder && amount < facility.Capacity - 0.5f);
         }
+
+        void RefreshSex() => _panel.SetSex(_panel.Category == AnimalCategory, _animalTool.PlaceFemale);
 
         void OnRejected(PlacementIssue issue) => _panel.ShowToast(Describe(issue));
 
@@ -166,6 +174,7 @@ namespace ImperioAnimal.Game
         {
             _panel.SetActiveItem(_tool.Mode == ToolMode.Place ? _tool.ActiveItem.id : _animalTool.IsActive && !_animalTool.IsMoving ? _animalTool.ActiveSpecies.id : null);
             _panel.SetGrid(_tool.GridEnabled);
+            RefreshSex();
             _panel.SetHistory(_tool.Session.CanUndo, _tool.Session.CanRedo);
 
             if (_tool.Session.State.TryGet(_tool.SelectedId, out PlacedRecord selected))

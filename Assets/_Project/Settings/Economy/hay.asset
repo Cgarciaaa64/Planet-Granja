@@ -21,3 +21,4 @@ MonoBehaviour:
   wholesalePrice: 0
   priceSwing: 0
   retailPrice: 0
+  shopDemand: 0

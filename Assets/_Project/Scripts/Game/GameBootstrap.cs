@@ -90,7 +90,6 @@ namespace ImperioAnimal.Game
             Menu.PauseToggled += _animalHud.TogglePause;
             Menu.SpeedRequested += _animalHud.SetSpeed;
 
-            BuildPanel.OpenChanged += Menu.SuppressHelp;
             Menu.SetEdgePan(CameraRig.EdgePanEnabled);
             Menu.EscapeHandler = CloseOneLevel;
             Menu.MenuToggled += OnMenuToggled;
@@ -107,7 +106,7 @@ namespace ImperioAnimal.Game
             var navigation = new NavGrid(World, new FarmObstacles(state, Vegetation));
             Animals = new AnimalSimulation(references.species, World, navigation, new FacilityRegistry(state), references.simulationSettings, point => !state.IsGroundCovered(point));
             Construction.Rules.IsOccupied = Animals.IsOccupied;
-            HerdView.Initialize(Animals, World, references.constructionView);
+            HerdView.Initialize(Animals, World, references.constructionView, camera);
             AnimalTool.Initialize(Animals, HerdView, World, camera);
             AnimalTool.IsPointerOverUI = Menu.IsPointerOver;
             Tool.SelectElsewhere = AnimalTool.TrySelectAt;
@@ -119,8 +118,8 @@ namespace ImperioAnimal.Game
             Business = new FarmBusiness(references.economySettings, Construction.State, Animals);
             Construction.Wallet = new ConstructionWallet(Business.Ledger);
             AnimalTool.CanAcquire = Business.CanAcquire;
-            // Tras la dotación inicial, cada compra se decide de una en una.
-            AnimalTool.KeepPlacing = species => Business.PriceOf(species) == 0;
+            // Al acabarse los gratuitos se suelta la herramienta: el siguiente ya costaría dinero sin avisar.
+            AnimalTool.KeepPlacing = species => Business.PriceOf(species) == 0 || !Business.LastWasGift;
         }
 
         void OnAccountsToggled() => EconomyPanel.SetOpen(!EconomyPanel.IsOpen);
@@ -146,8 +145,6 @@ namespace ImperioAnimal.Game
             _economyHud?.Dispose();
             if (Menu == null)
                 return;
-            if (BuildPanel != null)
-                BuildPanel.OpenChanged -= Menu.SuppressHelp;
             Menu.MenuToggled -= OnMenuToggled;
             Menu.RecenterRequested -= OnRecenterRequested;
             Menu.EdgePanChanged -= OnEdgePanChanged;

@@ -17,6 +17,7 @@ namespace ImperioAnimal.Tests.EditMode
         BuildableDefinition _barn, _fence, _gate, _tank, _shop, _feeder, _drinker;
         SpeciesDefinition _cow;
         EconomySettings _settings;
+        ResourceDefinition _milk, _hay;
         ConstructionSession _construction;
         AnimalSimulation _animals;
         FarmBusiness _business;
@@ -27,7 +28,7 @@ namespace ImperioAnimal.Tests.EditMode
             _barn = Piece("barn", 1000f, d => { d.footprint = new Vector2(10f, 8f); d.dailyUpkeep = 4f; d.storedResource = "hay"; d.storageCapacity = 1500f; });
             _tank = Piece("tank", 350f, d => { d.footprint = new Vector2(3f, 2f); d.dailyUpkeep = 1.5f; d.storedResource = "milk"; d.storageCapacity = 250f; });
             _shop = Piece("shop", 900f, d => { d.footprint = new Vector2(5f, 4f); d.dailyUpkeep = 6f; d.isShop = true; });
-            _feeder = Piece("feeder", 45f, d => { d.footprint = new Vector2(2.6f, 1.1f); d.facility = FacilityKind.Feeder; d.capacity = 40f; });
+            _feeder = Piece("feeder", 45f, d => { d.footprint = new Vector2(2.6f, 1.1f); d.facility = FacilityKind.Feeder; d.capacity = 40f; d.content = "hay"; });
             _drinker = Piece("drinker", 70f, d => { d.footprint = new Vector2(2.2f, 0.9f); d.facility = FacilityKind.Drinker; d.capacity = 200f; });
             _fence = Piece("fence", 5f, d => d.kind = BuildableKind.Fence);
             _gate = Piece("gate", 25f, d => d.kind = BuildableKind.Gate);
@@ -36,17 +37,19 @@ namespace ImperioAnimal.Tests.EditMode
             _cow = Asset<SpeciesDefinition>();
             _cow.id = "cow";
             _settings = Asset<EconomySettings>();
-            _settings.milk = Asset<ResourceDefinition>();
-            _settings.milk.id = "milk";
-            _settings.milk.baseCapacity = 60f;
-            _settings.milk.wholesalePrice = 1.2f;
-            _settings.milk.priceSwing = 0.18f;
-            _settings.milk.retailPrice = 2.2f;
-            _settings.hay = Asset<ResourceDefinition>();
-            _settings.hay.id = "hay";
-            _settings.hay.baseCapacity = 250f;
-            _settings.hay.startAmount = 120f;
-            _settings.hay.purchasePrice = 0.35f;
+            _milk = Asset<ResourceDefinition>();
+            _milk.id = "milk";
+            _milk.baseCapacity = 60f;
+            _milk.wholesalePrice = 1.2f;
+            _milk.priceSwing = 0.18f;
+            _milk.retailPrice = 2.2f;
+            _milk.shopDemand = 75f;
+            _hay = Asset<ResourceDefinition>();
+            _hay.id = "hay";
+            _hay.baseCapacity = 250f;
+            _hay.startAmount = 120f;
+            _hay.purchasePrice = 0.35f;
+            _settings.resources = new[] { _milk, _hay };
             NewGame();
         }
 
@@ -162,33 +165,33 @@ namespace ImperioAnimal.Tests.EditMode
         public void Milking_StopsWhenTheStoreIsFull_AndNothingIsLost()
         {
             Animal a = AddCow(0f, 0f), b = AddCow(4f, 0f);
-            a.vitals.milk = 16f;
-            b.vitals.milk = 10f;
-            _business.Inventory.Set(_business.Milk, 50f);
-            Assert.That(_business.MilkAll(), Is.EqualTo(10f).Within(0.001f));
-            Assert.That(a.vitals.milk + b.vitals.milk, Is.EqualTo(16f).Within(0.001f));
-            Assert.That(_business.Inventory.AmountOf(_business.Milk), Is.EqualTo(60f));
+            a.vitals.product = 16f;
+            b.vitals.product = 10f;
+            _business.Inventory.Set(_milk, 50f);
+            Assert.That(_business.HarvestAll()[_milk], Is.EqualTo(10f).Within(0.001f));
+            Assert.That(a.vitals.product + b.vitals.product, Is.EqualTo(16f).Within(0.001f));
+            Assert.That(_business.Inventory.AmountOf(_milk), Is.EqualTo(60f));
 
             int tank = Build(_tank, 20f, 0f);
-            Assert.That(_business.Inventory.CapacityOf(_business.Milk), Is.EqualTo(310f));
-            _business.MilkAll();
-            Assert.That(_business.Inventory.AmountOf(_business.Milk), Is.EqualTo(76f).Within(0.001f));
+            Assert.That(_business.Inventory.CapacityOf(_milk), Is.EqualTo(310f));
+            _business.HarvestAll();
+            Assert.That(_business.Inventory.AmountOf(_milk), Is.EqualTo(76f).Within(0.001f));
             _construction.Delete(tank);
-            Assert.That(_business.Inventory.AmountOf(_business.Milk), Is.EqualTo(76f).Within(0.001f), "Quitar el tanque no tira la leche");
-            Assert.That(_business.Inventory.SpaceFor(_business.Milk), Is.Zero);
+            Assert.That(_business.Inventory.AmountOf(_milk), Is.EqualTo(76f).Within(0.001f), "Quitar el tanque no tira la leche");
+            Assert.That(_business.Inventory.SpaceFor(_milk), Is.Zero);
         }
 
         [Test]
         public void Wholesale_PaysTodaysPrice_ThatVariesWithinItsRange()
         {
-            _business.Inventory.Set(_business.Milk, 30f);
-            long expected = Money.FromEuros(10.0 * _business.WholesalePrice);
-            Assert.That(_business.SellMilk(10f), Is.EqualTo(expected));
+            _business.Inventory.Set(_milk, 30f);
+            long expected = Money.FromEuros(10.0 * _business.WholesalePriceOf(_milk));
+            Assert.That(_business.Sell(_milk, 10f), Is.EqualTo(expected));
             Assert.That(Balance, Is.EqualTo(150000 + expected));
-            _business.SellMilk(float.MaxValue);
-            Assert.That(_business.SellMilk(10f), Is.Zero, "Sin leche no hay venta");
+            _business.Sell(_milk, float.MaxValue);
+            Assert.That(_business.Sell(_milk, 10f), Is.Zero, "Sin leche no hay venta");
 
-            float[] prices = Enumerable.Range(1, 120).Select(_business.WholesalePriceOn).ToArray();
+            float[] prices = Enumerable.Range(1, 120).Select(d => _business.WholesalePriceOn(_milk, d)).ToArray();
             Assert.That(prices.Min(), Is.GreaterThanOrEqualTo(1.2f * 0.82f - 0.001f).And.LessThan(1.12f));
             Assert.That(prices.Max(), Is.LessThanOrEqualTo(1.2f * 1.18f + 0.001f).And.GreaterThan(1.28f));
         }
@@ -198,19 +201,19 @@ namespace ImperioAnimal.Tests.EditMode
         {
             Build(_tank, 20f, 0f);
             Build(_shop, 0f, 20f);
-            _business.Inventory.Set(_business.Milk, 300f);
+            _business.Inventory.Set(_milk, 300f);
             _business.Advance(8.0, 9.0);
-            Assert.That(_business.Inventory.AmountOf(_business.Milk), Is.EqualTo(300f), "Cerrada antes de las 9");
+            Assert.That(_business.Inventory.AmountOf(_milk), Is.EqualTo(300f), "Cerrada antes de las 9");
             _business.Advance(9.0, 23.0);
-            Assert.That(300f - _business.Inventory.AmountOf(_business.Milk), Is.EqualTo(75f).Within(0.1f));
+            Assert.That(300f - _business.Inventory.AmountOf(_milk), Is.EqualTo(75f).Within(0.1f));
             Assert.That(_business.Ledger.Today[MoneyCategory.Shop], Is.EqualTo(16500).Within(100));
 
-            Assert.That(_business.DemandPerDay(3f), Is.LessThan(_business.DemandPerDay(2.2f)));
-            Assert.That(_business.DemandPerDay(6f), Is.Zero);
-            float one = _business.DemandPerDay(2.2f);
+            Assert.That(_business.DemandPerDay(_milk, 3f), Is.LessThan(_business.DemandPerDay(_milk, 2.2f)));
+            Assert.That(_business.DemandPerDay(_milk, 6f), Is.Zero);
+            float one = _business.DemandPerDay(_milk, 2.2f);
             _business.Ledger.Record(100000, MoneyCategory.Shop);
             Build(_shop, 20f, 20f);
-            Assert.That(_business.DemandPerDay(2.2f), Is.EqualTo(one * 1.35f).Within(0.01f), "La segunda tienda reparte clientela");
+            Assert.That(_business.DemandPerDay(_milk, 2.2f), Is.EqualTo(one * 1.35f).Within(0.01f), "La segunda tienda reparte clientela");
         }
 
         [Test]
@@ -221,7 +224,7 @@ namespace ImperioAnimal.Tests.EditMode
                 NewGame();
                 Build(_tank, 20f, 0f);
                 Build(_shop, 0f, 20f);
-                _business.Inventory.Set(_business.Milk, 300f);
+                _business.Inventory.Set(_milk, 300f);
                 for (double t = 8.0; t < 80.0 - 1e-9; t += step)
                     _business.Advance(t, t + step);
                 return Balance;
@@ -258,13 +261,13 @@ namespace ImperioAnimal.Tests.EditMode
             int feeder = Build(_feeder, 0f, 20f);
             _animals.Facilities.Consume(feeder, 40f);
             Assert.That(_business.RefillFeeder(feeder), Is.EqualTo(40f));
-            Assert.That(_business.Inventory.AmountOf(_business.Hay), Is.EqualTo(80f));
+            Assert.That(_business.Inventory.AmountOf(_hay), Is.EqualTo(80f));
             long before = Balance;
-            Assert.That(_business.BuyHay(1000f), Is.True);
-            Assert.That(_business.Inventory.AmountOf(_business.Hay), Is.EqualTo(250f), "Solo lo que cabe");
+            Assert.That(_business.Buy(_hay, 1000f), Is.True);
+            Assert.That(_business.Inventory.AmountOf(_hay), Is.EqualTo(250f), "Solo lo que cabe");
             Assert.That(before - Balance, Is.EqualTo(Money.FromEuros(170 * 0.35)));
-            Assert.That(_business.BuyHay(10f), Is.False);
-            _business.Inventory.Set(_business.Hay, 0f);
+            Assert.That(_business.Buy(_hay, 10f), Is.False);
+            _business.Inventory.Set(_hay, 0f);
             _animals.Facilities.Consume(feeder, 40f);
             Assert.That(_business.RefillFeeder(feeder), Is.Zero);
         }
@@ -292,9 +295,9 @@ namespace ImperioAnimal.Tests.EditMode
         {
             Build(_shop, 0f, 20f);
             AddCow(0f, 0f);
-            _business.Inventory.Set(_business.Milk, 33f);
-            _business.SetShopPrice(2.7f);
-            _business.SellMilk(5f);
+            _business.Inventory.Set(_milk, 33f);
+            _business.SetShopPrice(_milk, 2.7f);
+            _business.Sell(_milk, 5f);
             _business.Advance(20.0, 30.0);
             var save = new GameSave { construction = _construction.State.Capture(), herd = _animals.Capture(), business = _business.Capture() };
             string json = JsonUtility.ToJson(save);
@@ -341,15 +344,15 @@ namespace ImperioAnimal.Tests.EditMode
                 hours += 1.0 / 12.0;
                 if (step % 72 != 0) // Atiende la granja cada seis horas.
                     continue;
-                _business.MilkAll();
+                _business.HarvestAll();
                 _business.RefillFeeder(feeder);
-                if (_business.Inventory.AmountOf(_business.Hay) < 60f)
-                    _business.BuyHay(100f);
+                if (_business.Inventory.AmountOf(_hay) < 60f)
+                    _business.Buy(_hay, 100f);
                 int day = _business.Ledger.Today.day;
                 if (shopDay == 0 && _business.Ledger.CanPay(95000) && _construction.PlaceObject(_shop, new Vector2(30f, 20f), 0f, out int _) == PlacementIssue.None)
                     shopDay = day;
                 float keep = shopDay > 0 ? 90f : 0f;
-                _business.SellMilk(_business.Inventory.AmountOf(_business.Milk) - keep);
+                _business.Sell(_milk, _business.Inventory.AmountOf(_milk) - keep);
             }
             Debug.Log($"[Equilibrio] Tienda el día {shopDay}. Saldo en € los días 1, 5, 10, 20 y 30: {string.Join(", ", new[] { 1, 5, 10, 20, 30 }.Select(d => balances[d - 1] / 100))}");
             Assert.That(balances.Min(), Is.GreaterThan(0), "Nunca entra en números rojos");

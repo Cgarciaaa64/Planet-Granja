@@ -43,7 +43,7 @@ namespace ImperioAnimal.Editor
         [MenuItem("Imperio Animal/Regenerar animales")]
         public static void RegenerateAnimals()
         {
-            CowFactory.Create();
+            AnimalFactory.CreateAll();
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Paths.Scene);
         }
 
@@ -55,7 +55,7 @@ namespace ImperioAnimal.Editor
             TerrainBaker.BakeTiles(definition, plants);
             TerrainBaker.BakeVegetation(definition, plants);
             ConstructionFactory.CreateAll();
-            CowFactory.Create();
+            AnimalFactory.CreateAll();
             EconomyFactory.Create();
             SceneAssembler.Assemble();
             AssetDatabase.SaveAssets();

@@ -8,18 +8,14 @@
 }
 .speed:hover { background-color: rgba(255, 255, 255, 0.16); }
 .speed.active { background-color: rgb(92, 128, 52); color: rgb(255, 255, 255); }
-.herd { margin-top: 10px; }
-.herd-row {
-    width: 260px; margin: 0 0 6px 0; padding: 6px 12px;
-    align-items: flex-start; justify-content: center;
-    background-color: rgba(18, 30, 24, 0.80);
-    border-width: 0; border-left-width: 4px; border-left-color: rgb(120, 168, 74); border-radius: 6px;
+.alert {
+    width: 260px; height: 36px; margin: 8px 0 0 0; font-size: 14px;
+    color: rgb(255, 255, 255); background-color: rgb(160, 62, 40); border-width: 0; border-radius: 6px;
 }
-.herd-row:hover { background-color: rgba(46, 66, 54, 0.95); }
-.herd-row.active { background-color: rgba(72, 98, 48, 0.95); }
-.herd-row.alert { border-left-color: rgb(214, 84, 52); }
-.herd-name { margin: 0; padding: 0; font-size: 14px; color: rgb(240, 244, 232); }
-.herd-status { margin: 0; padding: 0; font-size: 12px; color: rgb(190, 202, 184); }
+.alert:hover { background-color: rgb(186, 76, 50); }
+.breed { background-color: rgb(134, 66, 96); }
+.breed:hover { background-color: rgb(160, 82, 116); }
+.breed:disabled { background-color: rgb(58, 62, 58); opacity: 0.8; }
 .animal { position: absolute; right: 20px; top: 20px; width: 270px; }
 .description { font-size: 13px; color: rgb(190, 202, 184); white-space: normal; }
 .activity { font-size: 14px; color: rgb(214, 226, 150); margin: 6px 0 8px 0; }

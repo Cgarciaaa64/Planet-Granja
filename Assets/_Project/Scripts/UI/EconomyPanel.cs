@@ -13,31 +13,65 @@ namespace ImperioAnimal.UI
         public bool Total;
     }
 
-    /// <summary>Todo lo que muestra el panel de cuentas, ya en texto.</summary>
+    /// <summary>Un producto a la venta, ya en texto.</summary>
+    public struct ProductRow
+    {
+        public string Id, Name, Price, ShopPrice, ShopDemand;
+        public float Level;
+        public bool CanSell, InShop;
+    }
+
+    /// <summary>Un alimento que se compra, ya en texto.</summary>
+    public struct FeedRow
+    {
+        public string Id, Name, BuySome, BuyMore;
+        public float Level;
+        public bool CanBuySome, CanBuyMore;
+    }
+
     public struct AccountsView
     {
-        public string MilkStock, MilkPrice, ShopState, ShopPrice, ShopDemand, HayStock, BuySome, BuyMore, Due;
-        public float MilkLevel, HayLevel;
-        public bool CanSell, HasShop, CanBuySome, CanBuyMore;
+        public string ShopState, Due;
+        public IReadOnlyList<ProductRow> Products;
+        public IReadOnlyList<FeedRow> Feeds;
         public IReadOnlyList<AccountRow> Today, Days;
     }
 
-    /// <summary>Saldo siempre visible y ventana de cuentas.</summary>
+    /// <summary>Saldo siempre visible y ventana de cuentas. Las filas se crean solas para cada recurso.</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class EconomyPanel : MonoBehaviour
     {
         const string HiddenClass = "hidden";
 
-        VisualElement _window, _milkFill, _hayFill, _todayRows, _dayRows, _shopControls;
-        Button _toggle, _sellSome, _sellAll, _buySome, _buyMore;
-        Label _balance, _today, _milkStock, _milkPrice, _shopState, _shopPrice, _shopDemand, _hayStock, _due;
+        sealed class ProductView
+        {
+            public Label Name, Price, ShopPrice, ShopDemand;
+            public VisualElement Fill, Stepper;
+            public Button Some, All;
+        }
+
+        sealed class FeedView
+        {
+            public Label Name;
+            public VisualElement Fill;
+            public Button Some, More;
+        }
+
+        readonly Dictionary<string, ProductView> _products = new Dictionary<string, ProductView>();
+        readonly Dictionary<string, FeedView> _feeds = new Dictionary<string, FeedView>();
+        VisualElement _window, _productList, _feedList, _todayRows, _dayRows;
+        Button _toggle;
+        Label _balance, _today, _shopState, _due;
 
         public bool IsOpen { get; private set; }
 
         public event Action OpenChanged;
-        public event Action SellSomeClicked, SellAllClicked, BuySomeClicked, BuyMoreClicked;
-        /// <summary>Sentido del cambio de precio: -1 o 1.</summary>
-        public event Action<int> PriceClicked;
+        /// <summary>Recurso y si es todo lo que hay.</summary>
+        public event Action<string, bool> SellClicked;
+        /// <summary>Recurso y si es la cantidad grande.</summary>
+        public event Action<string, bool> BuyClicked;
+        /// <summary>Recurso y sentido del cambio de precio: -1 o 1.</summary>
+        public event Action<string, int> PriceClicked;
 
         void OnEnable()
         {
@@ -45,27 +79,15 @@ namespace ImperioAnimal.UI
             _window = root.Q("accounts");
             _balance = root.Q<Label>("balance");
             _today = root.Q<Label>("today");
-            _milkStock = root.Q<Label>("milk-stock");
-            _milkPrice = root.Q<Label>("milk-price");
-            _milkFill = root.Q("milk-fill");
             _shopState = root.Q<Label>("shop-state");
-            _shopPrice = root.Q<Label>("shop-price");
-            _shopDemand = root.Q<Label>("shop-demand");
-            _shopControls = root.Q("shop-controls");
-            _hayStock = root.Q<Label>("hay-stock");
-            _hayFill = root.Q("hay-fill");
+            _productList = root.Q("products");
+            _feedList = root.Q("feeds");
             _todayRows = root.Q("today-rows");
             _dayRows = root.Q("day-rows");
             _due = root.Q<Label>("due");
-
-            _toggle = Bind(root, "accounts-toggle", () => SetOpen(!IsOpen));
-            Bind(root, "accounts-close", () => SetOpen(false));
-            _sellSome = Bind(root, "sell-some", () => SellSomeClicked?.Invoke());
-            _sellAll = Bind(root, "sell-all", () => SellAllClicked?.Invoke());
-            _buySome = Bind(root, "buy-some", () => BuySomeClicked?.Invoke());
-            _buyMore = Bind(root, "buy-more", () => BuyMoreClicked?.Invoke());
-            Bind(root, "price-down", () => PriceClicked?.Invoke(-1));
-            Bind(root, "price-up", () => PriceClicked?.Invoke(1));
+            _toggle = root.Q<Button>("accounts-toggle");
+            _toggle.clicked += () => SetOpen(!IsOpen);
+            root.Q<Button>("accounts-close").clicked += () => SetOpen(false);
         }
 
         public void SetOpen(bool open)
@@ -87,30 +109,98 @@ namespace ImperioAnimal.UI
 
         public void SetAccounts(in AccountsView view)
         {
-            _milkStock.text = view.MilkStock;
-            _milkPrice.text = view.MilkPrice;
-            _milkFill.style.width = Length.Percent(Mathf.Clamp01(view.MilkLevel) * 100f);
-            _sellSome.SetEnabled(view.CanSell);
-            _sellAll.SetEnabled(view.CanSell);
             _shopState.text = view.ShopState;
-            _shopPrice.text = view.ShopPrice;
-            _shopDemand.text = view.ShopDemand;
-            _shopControls.EnableInClassList(HiddenClass, !view.HasShop);
-            _hayStock.text = view.HayStock;
-            _hayFill.style.width = Length.Percent(Mathf.Clamp01(view.HayLevel) * 100f);
-            _buySome.text = view.BuySome;
-            _buySome.SetEnabled(view.CanBuySome);
-            _buyMore.text = view.BuyMore;
-            _buyMore.SetEnabled(view.CanBuyMore);
             _due.text = view.Due;
+            foreach (ProductRow row in view.Products)
+            {
+                if (!_products.TryGetValue(row.Id, out ProductView item))
+                    _products[row.Id] = item = CreateProduct(row.Id);
+                item.Name.text = row.Name;
+                item.Price.text = row.Price;
+                item.Fill.style.width = Length.Percent(Mathf.Clamp01(row.Level) * 100f);
+                item.Some.SetEnabled(row.CanSell);
+                item.All.SetEnabled(row.CanSell);
+                item.Stepper.EnableInClassList(HiddenClass, !row.InShop);
+                item.ShopPrice.text = row.ShopPrice;
+                item.ShopDemand.text = row.ShopDemand;
+            }
+            foreach (FeedRow row in view.Feeds)
+            {
+                if (!_feeds.TryGetValue(row.Id, out FeedView item))
+                    _feeds[row.Id] = item = CreateFeed(row.Id);
+                item.Name.text = row.Name;
+                item.Fill.style.width = Length.Percent(Mathf.Clamp01(row.Level) * 100f);
+                item.Some.text = row.BuySome;
+                item.Some.SetEnabled(row.CanBuySome);
+                item.More.text = row.BuyMore;
+                item.More.SetEnabled(row.CanBuyMore);
+            }
             Fill(_todayRows, view.Today);
             Fill(_dayRows, view.Days);
         }
 
-        static Button Bind(VisualElement root, string name, Action action)
+        ProductView CreateProduct(string id)
         {
-            Button button = root.Q<Button>(name);
-            button.clicked += action;
+            var view = new ProductView();
+            VisualElement row = CreateGood(_productList, $"stock-{id}", "fill", out view.Name, out view.Fill);
+            view.Price = Text(row, null, "good-price");
+            view.Some = Command(row, $"sell-some-{id}", "Vender 10", "small", () => SellClicked?.Invoke(id, false));
+            view.All = Command(row, $"sell-all-{id}", "Todo", "small", () => SellClicked?.Invoke(id, true));
+            view.All.AddToClassList("strong");
+            view.Stepper = new VisualElement();
+            view.Stepper.AddToClassList("stepper");
+            Command(view.Stepper, $"price-down-{id}", "−", "small", () => PriceClicked?.Invoke(id, -1)).AddToClassList("square");
+            var texts = new VisualElement();
+            texts.AddToClassList("stepper-texts");
+            view.ShopPrice = Text(texts, null, "stepper-price");
+            view.ShopDemand = Text(texts, null, "stepper-demand");
+            view.Stepper.Add(texts);
+            Command(view.Stepper, $"price-up-{id}", "+", "small", () => PriceClicked?.Invoke(id, 1)).AddToClassList("square");
+            row.Add(view.Stepper);
+            return view;
+        }
+
+        FeedView CreateFeed(string id)
+        {
+            var view = new FeedView();
+            VisualElement row = CreateGood(_feedList, $"stock-{id}", "fill", out view.Name, out view.Fill);
+            view.Fill.AddToClassList("hay");
+            view.Some = Command(row, $"buy-some-{id}", string.Empty, "small", () => BuyClicked?.Invoke(id, false));
+            view.More = Command(row, $"buy-more-{id}", string.Empty, "small", () => BuyClicked?.Invoke(id, true));
+            return view;
+        }
+
+        static VisualElement CreateGood(VisualElement list, string labelName, string fillClass, out Label label, out VisualElement fill)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("good");
+            var main = new VisualElement();
+            main.AddToClassList("good-main");
+            label = Text(main, labelName, "good-name");
+            var track = new VisualElement();
+            track.AddToClassList("track");
+            fill = new VisualElement();
+            fill.AddToClassList(fillClass);
+            track.Add(fill);
+            main.Add(track);
+            row.Add(main);
+            list.Add(row);
+            return row;
+        }
+
+        static Label Text(VisualElement parent, string name, string style)
+        {
+            var label = new Label { name = name };
+            label.AddToClassList(style);
+            parent.Add(label);
+            return label;
+        }
+
+        static Button Command(VisualElement parent, string name, string text, string style, Action action)
+        {
+            var button = new Button(action) { name = name, text = text, focusable = false };
+            button.AddToClassList(style);
+            parent.Add(button);
             return button;
         }
 
@@ -122,12 +212,8 @@ namespace ImperioAnimal.UI
             {
                 var entry = new VisualElement();
                 entry.AddToClassList("entry");
-                var title = new Label();
-                title.AddToClassList("entry-name");
-                var amount = new Label();
-                amount.AddToClassList("entry-value");
-                entry.Add(title);
-                entry.Add(amount);
+                Text(entry, null, "entry-name");
+                Text(entry, null, "entry-value");
                 container.Add(entry);
             }
             for (int i = 0; i < rows.Count; i++)

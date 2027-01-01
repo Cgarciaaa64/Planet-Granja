@@ -37,10 +37,21 @@ namespace ImperioAnimal.Diagnostics
             Line("path-dirt", 60f, -49.5f, 108f, -49.5f);
             Gate(session, "gate-wood", new Vector2(81f, -45f), true);
             Gate(session, "gate-metal", new Vector2(81f, -54f), false);
-            SpeciesDefinition cow = animals.Species.First();
-            for (int i = 0; i < 3; i++)
-                animals.TryAdd(cow, new Vector2(78f + i * 4f, -32f + i * 2f), 150f + i * 70f, out _);
-            return $"Granja de muestra: {session.State.Count} piezas, {animals.Animals.Count} vacas, {rejected} órdenes rechazadas, {watch.Elapsed.TotalMilliseconds:F0} ms";
+            Object("low-feeder", 70f, -64f, 0f);
+            Object("low-drinker", 74f, -64f, 0f);
+            Object("coop", 95f, -58f, 180f);
+            void Herd(string id, int count, float x, float z)
+            {
+                SpeciesDefinition species = animals.Species.First(s => s.id == id);
+                for (int i = 0; i < count; i++)
+                    animals.TryAdd(species, new Vector2(x + i % 5 * 3.2f, z + i / 5 * 3f), 150f + i * 70f, out _);
+            }
+            Herd("cow", 5, 74f, -32f);
+            Herd("sheep", 10, 72f, -41f);
+            Herd("goat", 5, 83f, -18f);
+            Herd("pig", 10, 68f, -76f);
+            Herd("hen", 10, 84f, -62f);
+            return $"Granja de muestra: {session.State.Count} piezas, {animals.Animals.Count} animales, {rejected} órdenes rechazadas, {watch.Elapsed.TotalMilliseconds:F0} ms";
         }
 
         static void Gate(ConstructionSession session, string id, Vector2 near, bool open)

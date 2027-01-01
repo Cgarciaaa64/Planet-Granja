@@ -5,23 +5,21 @@ using UnityEngine.UIElements;
 
 namespace ImperioAnimal.UI
 {
-    /// <summary>Ayuda de controles (F1) y menú (Esc).</summary>
+    /// <summary>Menú del juego (Esc) y, dentro de él, la pantalla de controles (F1).</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class GameMenu : MonoBehaviour
     {
         const string HiddenClass = "hidden";
 
-        bool _helpSuppressed;
-
         [SerializeField] InputActionAsset inputActions;
 
         InputActionMap _map;
         InputAction _toggleHelp, _toggleMenu, _toggleBuild, _save, _load, _pause, _speed1, _speed2, _accounts;
-        VisualElement _root, _help, _menu;
+        VisualElement _root, _menu, _main, _controls;
         Toggle _edgePan;
 
         public bool IsMenuOpen { get; private set; }
-        public bool IsHelpVisible { get; private set; } = true;
+        public bool AreControlsOpen { get; private set; }
 
         public event Action<bool> MenuToggled;
         public event Action<bool> EdgePanChanged;
@@ -42,10 +40,13 @@ namespace ImperioAnimal.UI
         void OnEnable()
         {
             _root = GetComponent<UIDocument>().rootVisualElement;
-            _help = _root.Q("help");
             _menu = _root.Q("menu");
+            _main = _root.Q("main");
+            _controls = _root.Q("controls");
             _edgePan = _root.Q<Toggle>("edge-pan");
             _root.Q<Button>("resume").clicked += CloseMenu;
+            _root.Q<Button>("open-controls").clicked += () => ShowControls(true);
+            _root.Q<Button>("close-controls").clicked += () => ShowControls(false);
             _root.Q<Button>("recenter").clicked += Recenter;
             _root.Q<Button>("save").clicked += () => CloseAnd(SaveRequested);
             _root.Q<Button>("load").clicked += () => CloseAnd(LoadRequested);
@@ -72,11 +73,17 @@ namespace ImperioAnimal.UI
         {
             if (_toggleHelp.WasPressedThisFrame())
             {
-                IsHelpVisible = !IsHelpVisible;
-                Refresh();
+                bool open = !AreControlsOpen;
+                SetMenuOpen(open);
+                ShowControls(open);
             }
-            if (_toggleMenu.WasPressedThisFrame() && (IsMenuOpen || EscapeHandler == null || !EscapeHandler()))
-                SetMenuOpen(!IsMenuOpen);
+            if (_toggleMenu.WasPressedThisFrame())
+            {
+                if (AreControlsOpen)
+                    ShowControls(false);
+                else if (IsMenuOpen || EscapeHandler == null || !EscapeHandler())
+                    SetMenuOpen(!IsMenuOpen);
+            }
             if (IsMenuOpen)
                 return;
             if (_toggleBuild.WasPressedThisFrame())
@@ -95,10 +102,9 @@ namespace ImperioAnimal.UI
                 SpeedRequested?.Invoke(2);
         }
 
-        /// <summary>Aparta la ayuda mientras se construye, para no tapar el terreno.</summary>
-        public void SuppressHelp(bool suppressed)
+        void ShowControls(bool show)
         {
-            _helpSuppressed = suppressed;
+            AreControlsOpen = show;
             Refresh();
         }
 
@@ -119,6 +125,7 @@ namespace ImperioAnimal.UI
             if (IsMenuOpen == open)
                 return;
             IsMenuOpen = open;
+            AreControlsOpen = false;
             Refresh();
             MenuToggled?.Invoke(open);
         }
@@ -135,8 +142,9 @@ namespace ImperioAnimal.UI
 
         void Refresh()
         {
-            _help.EnableInClassList(HiddenClass, !IsHelpVisible || IsMenuOpen || _helpSuppressed);
             _menu.EnableInClassList(HiddenClass, !IsMenuOpen);
+            _main.EnableInClassList(HiddenClass, AreControlsOpen);
+            _controls.EnableInClassList(HiddenClass, !AreControlsOpen);
         }
 
         static void Quit()

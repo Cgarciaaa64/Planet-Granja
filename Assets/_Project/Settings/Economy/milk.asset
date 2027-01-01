@@ -21,3 +21,4 @@ MonoBehaviour:
   wholesalePrice: 1.2
   priceSwing: 0.18
   retailPrice: 2.2
+  shopDemand: 75

@@ -27,6 +27,9 @@ namespace ImperioAnimal.Animals
 
         /// <summary>Especie que se está colocando o moviendo; nula si no hay herramienta activa.</summary>
         public SpeciesDefinition ActiveSpecies { get; private set; }
+        /// <summary>Sexo del próximo animal que se coloque.</summary>
+        public bool PlaceFemale { get; private set; } = true;
+
         public bool IsActive => ActiveSpecies != null;
         public bool IsMoving => _movingId != 0;
         public int SelectedId => _simulation.FocusedId;
@@ -70,7 +73,19 @@ namespace ImperioAnimal.Animals
             Stop();
             Select(0);
             if (species != null && _simulation.AvailableOf(species) > 0)
-                Begin(species);
+                Begin(species, PlaceFemale);
+            Changed?.Invoke();
+        }
+
+        public void SetSex(bool female)
+        {
+            PlaceFemale = female;
+            if (IsActive && !IsMoving)
+            {
+                SpeciesDefinition species = ActiveSpecies;
+                Stop();
+                Begin(species, female);
+            }
             Changed?.Invoke();
         }
 
@@ -80,7 +95,8 @@ namespace ImperioAnimal.Animals
                 return;
             Stop();
             _movingId = animal.id;
-            Begin(_simulation.DefinitionOf(animal));
+            Begin(_simulation.DefinitionOf(animal), animal.female, animal.Growth);
+            _ghost.transform.localScale = Vector3.one * animal.Scale;
             _heading = animal.heading;
             Changed?.Invoke();
         }
@@ -147,7 +163,7 @@ namespace ImperioAnimal.Animals
                 return;
             }
             var position = new Vector2(point.x, point.z);
-            CanPlaceHere = _simulation.CanStand(position, _movingId);
+            CanPlaceHere = _simulation.CanStand(ActiveSpecies, position, _movingId);
             _ghost.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, _heading, 0f));
             Material material = CanPlaceHere ? validMaterial : invalidMaterial;
             foreach (Renderer part in _ghost.GetComponentsInChildren<Renderer>(true))
@@ -176,7 +192,7 @@ namespace ImperioAnimal.Animals
                     NotEnoughMoney?.Invoke();
                     return;
                 }
-                if (_simulation.TryAdd(species, position, _heading, out _))
+                if (_simulation.TryAdd(species, position, _heading, out _, PlaceFemale))
                     Acquired?.Invoke(species);
                 _heading = Mathf.Repeat(_heading + 105f, 360f);
                 if (_simulation.AvailableOf(species) == 0 || !KeepPlacing(species))
@@ -185,11 +201,11 @@ namespace ImperioAnimal.Animals
             Changed?.Invoke();
         }
 
-        void Begin(SpeciesDefinition species)
+        void Begin(SpeciesDefinition species, bool female, float growth = 1f)
         {
             ActiveSpecies = species;
             _heading = 140f;
-            _ghost = Instantiate(species.prefab, transform);
+            _ghost = Instantiate(species.ModelFor(female, growth).prefab, transform);
             _ghost.name = "Vista previa";
             foreach (Collider part in _ghost.GetComponentsInChildren<Collider>())
                 part.enabled = false;

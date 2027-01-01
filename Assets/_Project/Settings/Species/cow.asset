@@ -33,15 +33,61 @@ MonoBehaviour:
   maxOwned: 40
   price: 480
   resaleShare: 0.6
+  pricePerKilo: 0
   dailyCare: 2
+  maleName: Toro
+  youngName: Ternero
+  maleNames:
+  - Romero
+  - Trueno
+  - Bravo
+  - "Tiz\xF3n"
+  - Moro
+  - "Sult\xE1n"
+  - Pinto
+  - Jabato
+  - Lucero
+  - "Capit\xE1n"
+  - Roble
+  - Zar
+  maturityDays: 5
+  gestationDays: 3
+  recoveryDays: 2
+  litter: {x: 1, y: 1}
+  breedingCost: 150
+  birthScale: 0.42
+  birthWeight: 4
+  nurses: 1
+  noseReach: 1.72
+  maleScale: 1.1
+  maleProduces: 0
+  maleModel:
+    prefab: {fileID: 5590223447820613582, guid: 79f3efc7624ac9c459e3c993641676e6, type: 3}
+    material: {fileID: 2100000, guid: ba0875e1e8f121a4aaf725fca961ca6f, type: 2}
+    farStanding: {fileID: 4300000, guid: fcea0a7f6a977404da3b53b2c1d64dc2, type: 2}
+    farGrazing: {fileID: 4300000, guid: a4435e490d285254790d81cc4cce5234, type: 2}
+    farLying: {fileID: 4300000, guid: d2c7369722aff6847b431db452b75b22, type: 2}
+  youngModel:
+    prefab: {fileID: 4777592289484322894, guid: 9fbc38b9116fe074b8ee51e2191fdb8b, type: 3}
+    material: {fileID: 2100000, guid: 7ae05307740cd144291bfd5280d6f07b, type: 2}
+    farStanding: {fileID: 4300000, guid: 10b4cf7ddb157da488aacf19cda2e31b, type: 2}
+    farGrazing: {fileID: 4300000, guid: 955ecfc0974be5d42a69a96abdc4d795, type: 2}
+    farLying: {fileID: 4300000, guid: 4e30eb3c963acb645bb8cbad48c26781, type: 2}
   prefab: {fileID: 2998219576491773144, guid: 2c06c251b25413245a166d49abc5ba49, type: 3}
   farStanding: {fileID: 4300000, guid: 56cc584c57bcc054798ecbf7ffbe67db, type: 2}
   farGrazing: {fileID: 4300000, guid: 6cc76f76fed891a42858af3314da3a3d, type: 2}
   farLying: {fileID: 4300000, guid: 4d30019ebf0c87a4dad42e16b3fd5e89, type: 2}
   material: {fileID: 2100000, guid: c1a5344a5ebd200428915492347bb5e0, type: 2}
   adultWeight: {x: 580, y: 680}
+  growthPerDay: 0
+  startWeight: {x: 0, y: 0}
+  modelWeight: 0
+  bodyRadius: 1.3
+  reach: 1.2
+  muzzleHeight: 1.2
   walkSpeed: 0.95
   turnSpeed: 75
+  feed: hay
   foodLoss: 0.055
   grazeGain: 0.28
   feederGain: 1.1
@@ -57,5 +103,12 @@ MonoBehaviour:
   seekRestBelow: 0.35
   healthLoss: 0.05
   healthGain: 0.03
-  milkPerHour: 1.15
-  milkCapacity: 16
+  product: milk
+  harvestVerb: "Orde\xF1ar"
+  productLabel: Leche en la ubre
+  minHarvest: 0.5
+  countable: 0
+  productIsVisible: 0
+  warnWhenFull: 1
+  productPerHour: 1.15
+  productCapacity: 16

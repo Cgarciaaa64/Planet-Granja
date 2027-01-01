@@ -30,6 +30,10 @@ MonoBehaviour:
   storageCapacity: 0
   isShop: 0
   facility: 3
+  content: 
+  rimHeight: 0
+  slotSpacing: 0
+  maxBodyRadius: 0
   capacity: 0
   walls:
   - serializedVersion: 2

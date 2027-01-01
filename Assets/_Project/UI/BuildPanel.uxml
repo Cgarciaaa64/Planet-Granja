@@ -16,6 +16,10 @@
             <ui:VisualElement name="drawer" class="panel drawer hidden">
                 <ui:VisualElement class="drawer-top">
                     <ui:VisualElement name="tabs" class="tabs" />
+                    <ui:VisualElement name="sex" class="sex hidden">
+                        <ui:Button name="sex-female" text="Hembra" class="tab" focusable="false" />
+                        <ui:Button name="sex-male" text="Macho" class="tab" focusable="false" />
+                    </ui:VisualElement>
                     <ui:Toggle name="grid" text="Cuadrícula (X)" class="grid" value="true" focusable="false" />
                     <ui:Button name="undo" text="Deshacer" class="small" focusable="false" />
                     <ui:Button name="redo" text="Rehacer" class="small" focusable="false" />

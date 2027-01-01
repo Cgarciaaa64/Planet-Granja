@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29231232ad983354da0bf997947f7e99, type: 3}
+  m_Name: coop
+  m_EditorClassIdentifier: ImperioAnimal.Construction::ImperioAnimal.Construction.BuildableDefinition
+  id: coop
+  displayName: Gallinero
+  kind: 0
+  category: 0
+  icon: {fileID: 2800000, guid: 04321b78bcb40e24793b9ebb2f652da3, type: 3}
+  prefab: {fileID: 3980968810755905529, guid: 6f0630285a9f21849adefea9eaa1e5ab, type: 3}
+  pathMaterial: {fileID: 0}
+  footprint: {x: 3.4, y: 2.6}
+  width: 0.2
+  sectionLength: 3
+  maxHeightDifference: 0.9
+  clearMargin: 1
+  cost: 180
+  dailyUpkeep: 1
+  storedResource: eggs
+  storageCapacity: 90
+  isShop: 0
+  facility: 3
+  content: 
+  rimHeight: 0
+  slotSpacing: 0.5
+  maxBodyRadius: 0.3
+  capacity: 0
+  walls:
+  - serializedVersion: 2
+    x: -1.6
+    y: -1.25
+    width: 3.2
+    height: 0.2
+  - serializedVersion: 2
+    x: -1.65
+    y: -1.2
+    width: 0.2
+    height: 2.4
+  - serializedVersion: 2
+    x: 1.4499999
+    y: -1.2
+    width: 0.2
+    height: 2.4

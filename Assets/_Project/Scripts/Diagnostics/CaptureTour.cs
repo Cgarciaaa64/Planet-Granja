@@ -49,6 +49,7 @@ namespace ImperioAnimal.Diagnostics
             new Stop { name = "12_corral", focus = new Vector2(76f, -30f), yaw = 28f, pitch = 20f, distance = 26f },
             new Stop { name = "13_establo", focus = new Vector2(50f, -22f), yaw = 25f, pitch = 14f, distance = 24f },
             new Stop { name = "14_granero", focus = new Vector2(52f, -58f), yaw = 215f, pitch = 14f, distance = 26f },
+            new Stop { name = "145_animales", focus = new Vector2(82f, -69f), yaw = 15f, pitch = 17f, distance = 17f },
             new Stop { name = "15_panel", focus = new Vector2(70f, -38f), yaw = 40f, pitch = 35f, distance = 60f },
         };
 

@@ -30,5 +30,9 @@ MonoBehaviour:
   storageCapacity: 0
   isShop: 0
   facility: 1
+  content: hay
+  rimHeight: 0.85
+  slotSpacing: 0
+  maxBodyRadius: 0
   capacity: 40
   walls: []

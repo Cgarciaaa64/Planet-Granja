@@ -124,16 +124,42 @@ namespace ImperioAnimal.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Menu_BlocksCameraAndHelpToggles()
+        public IEnumerator Controls_AreOnlyInsideTheMenu()
         {
             yield return LoadWorld();
+            VisualElement root = _game.Menu.GetComponent<UIDocument>().rootVisualElement;
+            VisualElement menu = root.Q("menu"), main = root.Q("main"), controls = root.Q("controls");
+            Assert.That(menu.ClassListContains("hidden"), Is.True, "Nada en pantalla al empezar");
 
-            Assert.That(_game.Menu.IsHelpVisible, Is.True);
-            Press(_keyboard.f1Key, queueEventOnly: true);
-            yield return null;
-            Release(_keyboard.f1Key, queueEventOnly: true);
+            string[] order = main.Query<Button>().ToList().ConvertAll(b => b.name).ToArray();
+            Assert.That(System.Array.IndexOf(order, "open-controls"), Is.EqualTo(System.Array.IndexOf(order, "resume") + 1));
+            Assert.That(System.Array.IndexOf(order, "save"), Is.EqualTo(System.Array.IndexOf(order, "open-controls") + 1));
+
+            yield return Tap(_keyboard.escapeKey);
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = root.Q<Button>("open-controls");
+                root.Q<Button>("open-controls").SendEvent(submit);
+            }
             yield return Frames(2);
-            Assert.That(_game.Menu.IsHelpVisible, Is.False);
+            Assert.That(_game.Menu.AreControlsOpen, Is.True);
+            Assert.That(main.ClassListContains("hidden") && !controls.ClassListContains("hidden"), Is.True);
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(_game.Menu.AreControlsOpen, Is.False);
+            Assert.That(_game.Menu.IsMenuOpen, Is.True, "Esc vuelve primero al menú");
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(_game.Menu.IsMenuOpen, Is.False);
+
+            yield return Tap(_keyboard.f1Key);
+            Assert.That(_game.Menu.AreControlsOpen, Is.True, "F1 las abre directamente");
+            yield return Tap(_keyboard.f1Key);
+            Assert.That(_game.Menu.IsMenuOpen, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Menu_BlocksCamera()
+        {
+            yield return LoadWorld();
 
             Press(_keyboard.escapeKey, queueEventOnly: true);
             yield return null;

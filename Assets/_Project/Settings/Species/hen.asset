@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c0996e5be2f93a40a06ec3cbe624b9d, type: 3}
+  m_Name: hen
+  m_EditorClassIdentifier: ImperioAnimal.Animals::ImperioAnimal.Animals.SpeciesDefinition
+  id: hen
+  displayName: Gallina
+  breed: Castellana roja
+  icon: {fileID: 2800000, guid: 0794df51764726e498e2d5193add5bb2, type: 3}
+  names:
+  - Pita
+  - Clueca
+  - Turuleca
+  - Kika
+  - Cresta
+  - Pinta
+  - Rubia
+  - Caponata
+  - Coco
+  - Pluma
+  - Josefina
+  - Maruja
+  - Chispita
+  - Fina
+  - Roja
+  - Tina
+  - Yema
+  - Clara
+  - Pepa
+  - Quica
+  starterCount: 0
+  maxOwned: 80
+  price: 14
+  resaleShare: 0.6
+  pricePerKilo: 0
+  dailyCare: 0.15
+  maleName: Gallo
+  youngName: Pollito
+  maleNames:
+  - "Quiquiriqu\xED"
+  - Kiko
+  - Claudio
+  - "Espol\xF3n"
+  - "Fanfarr\xF3n"
+  - Rey
+  - "Madrug\xF3n"
+  - Turco
+  - Farol
+  - "Preg\xF3n"
+  - Alba
+  - Coronel
+  maturityDays: 2.5
+  gestationDays: 1
+  recoveryDays: 3
+  litter: {x: 2, y: 4}
+  breedingCost: 18
+  birthScale: 0.3
+  birthWeight: 4
+  nurses: 0
+  noseReach: 0.19
+  maleScale: 1.18
+  maleProduces: 0
+  maleModel:
+    prefab: {fileID: 224465839498702639, guid: 090ccf348e56fb14e97a72bcf8c39fc9, type: 3}
+    material: {fileID: 2100000, guid: dbe75ddc895eb2941bfd6ea4b7b16118, type: 2}
+    farStanding: {fileID: 4300000, guid: acd7b794a23b0ec488a195c507502f54, type: 2}
+    farGrazing: {fileID: 4300000, guid: e9c39e369a2b6654faa8473a3c0bb1b5, type: 2}
+    farLying: {fileID: 4300000, guid: f827887e3fafa2a42a92ac3062426b62, type: 2}
+  youngModel:
+    prefab: {fileID: 3508823324377910399, guid: 82c0340e7e6757e479db6a92a7e956df, type: 3}
+    material: {fileID: 2100000, guid: 113d2e8076fe31e4faf8d00e414c8e31, type: 2}
+    farStanding: {fileID: 4300000, guid: 5e14403dd4c176f4cbe0b3ec6ebba83f, type: 2}
+    farGrazing: {fileID: 4300000, guid: e2033b83df5448c439f0727d7dfef8d3, type: 2}
+    farLying: {fileID: 4300000, guid: be4d7e856ea1b8e4db25e23804ec87c6, type: 2}
+  prefab: {fileID: 7815270904538883266, guid: f2fd443484110054fb8cc8f94ffa40e3, type: 3}
+  farStanding: {fileID: 4300000, guid: 49af46d70ece4b3438a672956417b263, type: 2}
+  farGrazing: {fileID: 4300000, guid: 65cffd0202fcb7546942c4ee7ec5727b, type: 2}
+  farLying: {fileID: 4300000, guid: fee0d1c24b3e144458df6701f2f42227, type: 2}
+  material: {fileID: 2100000, guid: a6ecb3edf1f40034da368085f592d22c, type: 2}
+  adultWeight: {x: 1.8, y: 2.6}
+  growthPerDay: 0
+  startWeight: {x: 0, y: 0}
+  modelWeight: 0
+  bodyRadius: 0.24
+  reach: 0.24
+  muzzleHeight: 0.4
+  walkSpeed: 0.42
+  turnSpeed: 190
+  feed: grain
+  foodLoss: 0.055
+  grazeGain: 0.14
+  feederGain: 1.1
+  foodCapacity: 0.11
+  seekFoodBelow: 0.55
+  waterLoss: 0.075
+  drinkGain: 3.2
+  waterCapacity: 0.3
+  seekWaterBelow: 0.5
+  energyLoss: 0.06
+  walkEnergyLoss: 0.11
+  restGain: 0.24
+  seekRestBelow: 0.35
+  healthLoss: 0.05
+  healthGain: 0.03
+  product: eggs
+  harvestVerb: Recoger huevos
+  productLabel: Huevos
+  minHarvest: 1
+  countable: 1
+  productIsVisible: 0
+  warnWhenFull: 0
+  productPerHour: 0.042
+  productCapacity: 3

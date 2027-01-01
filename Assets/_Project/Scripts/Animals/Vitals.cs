@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ImperioAnimal.Animals
 {
-    /// <summary>Estado biológico de un animal. 1 es lo mejor en todos los valores salvo la leche, que son litros.</summary>
+    /// <summary>Estado biológico de un animal. 1 es lo mejor en todos los valores salvo el producto, que va en su unidad.</summary>
     [Serializable]
     public struct Vitals
     {
@@ -11,6 +11,9 @@ namespace ImperioAnimal.Animals
         public float water;
         public float energy;
         public float health;
+        /// <summary>Leche, lana o huevos listos para recoger.</summary>
+        public float product;
+        /// <summary>Solo en partidas anteriores a la Fase 5, cuando el único producto era la leche.</summary>
         public float milk;
     }
 
@@ -41,14 +44,14 @@ namespace ImperioAnimal.Animals
 
         static readonly float[] Levels = { 0f, Hungry, Recovering, WellFed, 1f };
 
-        /// <summary>Fracción de la producción normal de leche: 1, la mitad o nada.</summary>
-        public static float MilkQuality(in Vitals v)
+        /// <summary>Fracción de la producción normal: 1, la mitad o nada.</summary>
+        public static float ProductionQuality(in Vitals v)
         {
             float worst = Mathf.Min(v.food, v.water);
             return v.health < 0.5f || worst <= Hungry ? 0f : worst <= WellFed ? 0.5f : 1f;
         }
 
-        public static void Advance(ref Vitals v, SpeciesDefinition species, in VitalRates rates, float hours)
+        public static void Advance(ref Vitals v, SpeciesDefinition species, in VitalRates rates, float hours, float productivity = 1f)
         {
             // Dentro de cada tramo todo cambia en línea recta; se corta en cada umbral que altera los ritmos.
             for (int guard = 0; hours > 0f && guard < 64; guard++)
@@ -62,7 +65,7 @@ namespace ImperioAnimal.Animals
                 bool recovering = next.food > Recovering && next.water > Recovering;
                 float health = Held(v.health, starving ? -species.healthLoss : recovering ? species.healthGain : 0f, MinHealth);
                 next.health += Math.Sign(health) * Epsilon;
-                float milk = v.milk >= species.milkCapacity ? 0f : species.milkPerHour * MilkQuality(next);
+                float product = v.product >= species.productCapacity ? 0f : species.productPerHour * productivity * ProductionQuality(next);
 
                 float step = hours;
                 foreach (float level in Levels)
@@ -72,13 +75,13 @@ namespace ImperioAnimal.Animals
                     step = Mathf.Min(step, TimeTo(v.energy, energy, level));
                 }
                 step = Mathf.Min(step, TimeTo(v.health, health, 0.5f), TimeTo(v.health, health, MinHealth), TimeTo(v.health, health, 1f));
-                step = Mathf.Min(step, TimeTo(v.milk, milk, species.milkCapacity));
+                step = Mathf.Min(step, TimeTo(v.product, product, species.productCapacity));
 
                 v.food = Mathf.Clamp01(v.food + food * step);
                 v.water = Mathf.Clamp01(v.water + water * step);
                 v.energy = Mathf.Clamp01(v.energy + energy * step);
                 v.health = Mathf.Clamp(v.health + health * step, MinHealth, 1f);
-                v.milk = Mathf.Min(v.milk + milk * step, species.milkCapacity);
+                v.product = Mathf.Min(v.product + product * step, species.productCapacity);
                 hours -= step;
             }
         }

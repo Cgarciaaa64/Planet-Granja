@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c0996e5be2f93a40a06ec3cbe624b9d, type: 3}
+  m_Name: sheep
+  m_EditorClassIdentifier: ImperioAnimal.Animals::ImperioAnimal.Animals.SpeciesDefinition
+  id: sheep
+  displayName: Oveja
+  breed: Suffolk
+  icon: {fileID: 2800000, guid: 1ea50dced4b859240b0b5e8455dffba9, type: 3}
+  names:
+  - Nube
+  - Copito
+  - "Algod\xF3n"
+  - Lanita
+  - Nieve
+  - Dulce
+  - Blanquita
+  - Bruma
+  - Rizos
+  - Mota
+  - Trufa
+  - Hada
+  starterCount: 0
+  maxOwned: 60
+  price: 140
+  resaleShare: 0.6
+  pricePerKilo: 0
+  dailyCare: 0.9
+  maleName: Carnero
+  youngName: Cordero
+  maleNames:
+  - "Merl\xEDn"
+  - Bruno
+  - "Tom\xE1s"
+  - "Vell\xF3n"
+  - Curro
+  - Norte
+  - Rulo
+  - Ciro
+  - Ulises
+  - Lino
+  - Gaspar
+  - Teo
+  maturityDays: 3.5
+  gestationDays: 2
+  recoveryDays: 2
+  litter: {x: 1, y: 2}
+  breedingCost: 80
+  birthScale: 0.42
+  birthWeight: 4
+  nurses: 1
+  noseReach: 0.87
+  maleScale: 1.1
+  maleProduces: 1
+  maleModel:
+    prefab: {fileID: 0}
+    material: {fileID: 0}
+    farStanding: {fileID: 0}
+    farGrazing: {fileID: 0}
+    farLying: {fileID: 0}
+  youngModel:
+    prefab: {fileID: 0}
+    material: {fileID: 0}
+    farStanding: {fileID: 0}
+    farGrazing: {fileID: 0}
+    farLying: {fileID: 0}
+  prefab: {fileID: 202143040809742936, guid: f86ef61c442aad04c89a0516d0603a5a, type: 3}
+  farStanding: {fileID: 4300000, guid: c0070c0f1a721464abfa7ba1378e3cde, type: 2}
+  farGrazing: {fileID: 4300000, guid: edf60644696610141bf400e5f0efebe6, type: 2}
+  farLying: {fileID: 4300000, guid: eadf5c6310c80a748b52146a100d5100, type: 2}
+  material: {fileID: 2100000, guid: a94c39c378c6dea4286cfc3f1c992b0c, type: 2}
+  adultWeight: {x: 65, y: 85}
+  growthPerDay: 0
+  startWeight: {x: 0, y: 0}
+  modelWeight: 0
+  bodyRadius: 0.66
+  reach: 0.62
+  muzzleHeight: 0.95
+  walkSpeed: 0.8
+  turnSpeed: 85
+  feed: hay
+  foodLoss: 0.055
+  grazeGain: 0.28
+  feederGain: 1.1
+  foodCapacity: 2.6
+  seekFoodBelow: 0.55
+  waterLoss: 0.075
+  drinkGain: 3.2
+  waterCapacity: 9
+  seekWaterBelow: 0.5
+  energyLoss: 0.06
+  walkEnergyLoss: 0.11
+  restGain: 0.24
+  seekRestBelow: 0.35
+  healthLoss: 0.05
+  healthGain: 0.03
+  product: wool
+  harvestVerb: Esquilar
+  productLabel: Lana
+  minHarvest: 2
+  countable: 0
+  productIsVisible: 1
+  warnWhenFull: 1
+  productPerHour: 0.045
+  productCapacity: 5

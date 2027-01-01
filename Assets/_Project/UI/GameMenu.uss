@@ -12,10 +12,6 @@
     -unity-font-style: bold;
     margin-bottom: 8px;
 }
-.help { position: absolute; left: 20px; bottom: 20px; }
-.row { flex-direction: row; margin-top: 3px; }
-.key { width: 180px; color: rgb(214, 226, 150); font-size: 14px; }
-.text { color: rgb(226, 232, 222); font-size: 14px; }
 .overlay {
     position: absolute;
     left: 0; right: 0; top: 0; bottom: 0;
@@ -40,3 +36,11 @@
 .primary:hover { background-color: rgb(110, 150, 64); }
 .primary:focus { background-color: rgb(110, 150, 64); }
 .toggle { margin: 12px 0; font-size: 14px; color: rgb(226, 232, 222); }
+.controls { width: 1180px; padding: 26px 34px; }
+.controls-columns { flex-direction: row; justify-content: space-between; }
+.controls-column { width: 535px; }
+.controls-section { margin: 14px 0 4px 0; padding: 0; font-size: 17px; color: rgb(214, 226, 150); }
+.row { flex-direction: row; align-items: flex-start; padding: 5px 0; border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.07); }
+.key { width: 240px; margin: 0; padding: 0; color: rgb(240, 244, 232); font-size: 14px; }
+.text { width: 295px; margin: 0; padding: 0; color: rgb(196, 208, 190); font-size: 14px; white-space: normal; }
+.controls-back { width: 300px; margin-top: 22px; align-self: center; }

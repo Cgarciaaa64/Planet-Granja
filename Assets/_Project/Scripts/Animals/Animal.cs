@@ -12,6 +12,24 @@ namespace ImperioAnimal.Animals
         Eating,
         Drinking,
         Lying,
+        /// <summary>Saludo de una pareja antes de criar.</summary>
+        Courting,
+        /// <summary>Una cría mama de su madre.</summary>
+        Nursing,
+    }
+
+    /// <summary>Por qué no se le puede dar ahora el premio de cría.</summary>
+    public enum BreedingIssue
+    {
+        None,
+        NotPossible,
+        TooYoung,
+        AlreadyLooking,
+        Pregnant,
+        Resting,
+        Weak,
+        NoMale,
+        HerdFull,
     }
 
     /// <summary>Con cuánto detalle se calcula un animal ahora mismo.</summary>
@@ -38,6 +56,17 @@ namespace ImperioAnimal.Animals
         public float heading;
         public Vitals vitals;
         public uint random;
+        /// <summary>Ha recibido el premio y busca pareja.</summary>
+        public bool inSeason;
+        /// <summary>Días que faltan para el parto; 0 si no está preñada.</summary>
+        public float gestationLeft;
+        public int expected;
+        /// <summary>Días de descanso que le quedan tras el último parto.</summary>
+        public float restLeft;
+        /// <summary>Padre de las crías en camino.</summary>
+        public int mate;
+        public int mother;
+        public int father;
 
         [NonSerialized] internal SpeciesDefinition Definition;
         [NonSerialized] internal readonly List<Vector2> Path = new List<Vector2>();
@@ -45,12 +74,42 @@ namespace ImperioAnimal.Animals
         [NonSerialized] internal float Remaining, NextDuration, TargetHeading, Waited, IgnoreOthersFor, Pending;
         [NonSerialized] internal int PathIndex, PathVersion;
         [NonSerialized] internal FacilitySlot Slot;
-        [NonSerialized] internal double RetryFacilityAt;
+        /// <summary>Destino alcanzable del paseo actual; el último paso hasta el comedero va aparte.</summary>
+        [NonSerialized] internal Vector2 Goal;
+        [NonSerialized] internal double RetryFacilityAt, RetryPartnerAt, RetryNursingAt;
+        /// <summary>Pareja con la que está o a la que espera; 0 si ninguna.</summary>
+        [NonSerialized] internal int Companion;
 
         public Activity Activity { get; internal set; }
         public DetailLevel Level { get; internal set; }
         /// <summary>Velocidad real en m/s; la usa la animación.</summary>
         public float Speed { get; internal set; }
+
+        /// <summary>Altura del borde del que come o bebe; 0 si no está en un comedero.</summary>
+        public float RimHeight => Slot != null && (Activity == Activity.Eating || Activity == Activity.Drinking) ? Slot.Facility.RimHeight : 0f;
+
+        /// <summary>De 0 a 1: cuánto producto lleva encima. Solo cambia el aspecto si la especie lo muestra.</summary>
+        public float ProductLevel => !Definition.productIsVisible ? 1f : IsAdult ? vitals.product / Definition.productCapacity : 0.2f;
+
+        /// <summary>De 0 (recién nacido) a 1 (adulto).</summary>
+        public float Growth => Definition.maturityDays <= 0f ? 1f : Mathf.Clamp01(ageDays / Definition.maturityDays);
+        public bool IsAdult => Growth >= 1f;
+        public bool IsPregnant => gestationLeft > 0f;
+        public bool IsNursling => Definition.nurses && Growth < 0.6f;
+
+        /// <summary>Lo busca pero no ha encontrado el modo de llegar hasta un macho.</summary>
+        public bool CannotReachMate => inSeason && RetryPartnerAt > 0.0;
+
+        /// <summary>Los machos y las crías no dan producto, salvo que la especie diga otra cosa.</summary>
+        public float Productivity => IsAdult && (female || Definition.maleProduces) ? 1f : 0f;
+
+        /// <summary>Tamaño del cuerpo respecto al modelo: crece con la edad o con el peso, según la especie.</summary>
+        public float Scale => (Definition.modelWeight > 0f ? Mathf.Pow(weight / Definition.modelWeight, 1f / 3f) : Mathf.Lerp(Definition.birthScale, 1f, Growth)) * (female ? 1f : Definition.maleScale);
+
+        public SpeciesDefinition.Model Model => Definition.ModelFor(female, Growth);
+
+        /// <summary>Peso actual en kilos.</summary>
+        public float CurrentWeight => Definition.modelWeight > 0f ? weight : weight * Mathf.Pow(Mathf.Lerp(Definition.birthScale, 1f, Growth), 3f);
 
         /// <summary>Azar propio de cada animal: no depende del orden en que se calculen ni de los fotogramas.</summary>
         internal float NextRandom()

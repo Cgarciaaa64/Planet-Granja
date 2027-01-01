@@ -105,6 +105,24 @@ SimulationClock → AnimalSimulation → AnimalBehaviour (decide y actúa) → V
 - Los precios están en las fichas de piezas, especies y recursos; los ajustes generales, en `EconomySettings`.
 - Las partidas llevan versión (3). Cada bloque nuevo tiene un valor por defecto para que las anteriores sigan cargando.
 
+## 4 quinquies. Fase 5: especies **[existe]**
+
+- **`AnimalBlueprint`** (editor): plano de una especie: articulaciones, volúmenes, patas, medidas del movimiento, colores y valores iniciales. `AnimalFactory` lo convierte en mallas, prefab, icono y ficha.
+- **`AnimalRig.Motion`**: medidas del movimiento. El mismo componente anima cuadrúpedos y aves.
+- **`SpeciesDefinition`** decide el producto, el alimento, el tamaño del cuerpo, la altura a la que come y si engorda. Ninguna clase del juego pregunta por una especie concreta.
+- **Comederos y bebederos** declaran su contenido y la altura de su borde; `Facility.Serves(especie)` decide quién puede usarlos.
+- **Recursos**: añadir un producto es crear su `ResourceDefinition` e incluirla en `EconomySettings`. Las cuentas y la tienda lo muestran solas.
+- Partidas, versión 4: la leche guardada en versiones anteriores se convierte en «producto».
+
+### Reproducción **[existe]**
+
+- `Animal` guarda sexo, celo (`inSeason`), gestación, descanso y parentesco (`mother`, `father`), que usará la genética.
+- `AnimalSimulation.CheckBreeding` dice si procede el premio y, si no, por qué; `FarmBusiness.GiveBreedingTreat` lo cobra. No hay otra forma de que un animal críe.
+- El encuentro lo resuelve `AnimalBehaviour` (`GoToPartner` → `BeginCourtship` → `FinishCourtship`). Si uno de los dos desaparece, el premio no se pierde.
+- Los partos se atienden al terminar el recorrido del rebaño, porque amplían la lista.
+- `SpeciesDefinition.ModelFor(sexo, crecimiento)` elige el modelo; `HerdView` cambia el cuerpo cuando la cría crece.
+- Partidas, versión 5.
+
 ## 5. Datos del juego **[previsto]**
 
 Patrón común: **definición** (inmutable, `ScriptableObject`, compartida) + **estado** (C# puro, uno por individuo, se guarda) + **vista** (GameObject, opcional).

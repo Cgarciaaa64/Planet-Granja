@@ -5,14 +5,6 @@ using UnityEngine.UIElements;
 
 namespace ImperioAnimal.UI
 {
-    public struct HerdRow
-    {
-        public int Id;
-        public string Name;
-        public string Status;
-        public bool Alert;
-    }
-
     public struct NeedBar
     {
         public string Label;
@@ -32,9 +24,12 @@ namespace ImperioAnimal.UI
         public string MilkLabel;
         public bool CanMilk;
         public string SellLabel;
+        /// <summary>Nulo si no es una hembra que pueda criar.</summary>
+        public string BreedLabel;
+        public bool CanBreed;
     }
 
-    /// <summary>Reloj, lista del rebaño y ficha del animal seleccionado.</summary>
+    /// <summary>Reloj, avisos y ficha del animal seleccionado. Los nombres solo se ven en la ficha.</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class AnimalPanel : MonoBehaviour
     {
@@ -42,22 +37,19 @@ namespace ImperioAnimal.UI
         const string ActiveClass = "active";
 
         readonly List<Button> _speeds = new List<Button>();
-        readonly Dictionary<int, (Button row, Label name, Label status)> _rows = new Dictionary<int, (Button, Label, Label)>();
         readonly List<(VisualElement root, Label label, Label value, VisualElement fill)> _bars = new List<(VisualElement, Label, Label, VisualElement)>();
-        VisualElement _herd, _card, _barList;
-        Button _milk, _milkAll, _sell;
+        VisualElement _card, _barList;
+        Button _milk, _milkAll, _sell, _breed, _alert;
         Label _clock, _name, _description, _activity;
 
         /// <summary>Índice del botón: 0 pausa, 1 normal, 2 rápido.</summary>
         public event Action<int> SpeedClicked;
-        public event Action<int> RowClicked;
-        public event Action FocusClicked, MoveClicked, MilkClicked, MilkAllClicked, SellClicked;
+        public event Action FocusClicked, MoveClicked, MilkClicked, MilkAllClicked, SellClicked, BreedClicked, AlertClicked;
 
         void OnEnable()
         {
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             _clock = root.Q<Label>("clock");
-            _herd = root.Q("herd");
             _card = root.Q("animal");
             _barList = root.Q("bars");
             _name = root.Q<Label>("animal-name");
@@ -76,6 +68,10 @@ namespace ImperioAnimal.UI
             _milk.clicked += () => MilkClicked?.Invoke();
             _milkAll = root.Q<Button>("milk-all");
             _milkAll.clicked += () => MilkAllClicked?.Invoke();
+            _breed = root.Q<Button>("animal-breed");
+            _breed.clicked += () => BreedClicked?.Invoke();
+            _alert = root.Q<Button>("alert");
+            _alert.clicked += () => AlertClicked?.Invoke();
             _sell = root.Q<Button>("animal-sell");
             _sell.clicked += () => SellClicked?.Invoke();
             root.Q<Button>("animal-move").clicked += () => MoveClicked?.Invoke();
@@ -89,25 +85,11 @@ namespace ImperioAnimal.UI
                 _speeds[i].EnableInClassList(ActiveClass, i == active);
         }
 
-        public void SetHerd(IReadOnlyList<HerdRow> rows, int selected)
+        /// <param name="label">Nulo si ningún animal necesita atención.</param>
+        public void SetAlert(string label)
         {
-            _herd.EnableInClassList(HiddenClass, rows.Count == 0);
-            var stale = new List<int>(_rows.Keys);
-            foreach (HerdRow row in rows)
-            {
-                stale.Remove(row.Id);
-                if (!_rows.TryGetValue(row.Id, out (Button row, Label name, Label status) item))
-                    _rows[row.Id] = item = CreateRow(row.Id);
-                item.name.text = row.Name;
-                item.status.text = row.Status;
-                item.row.EnableInClassList("alert", row.Alert);
-                item.row.EnableInClassList(ActiveClass, row.Id == selected);
-            }
-            foreach (int id in stale)
-            {
-                _rows[id].row.RemoveFromHierarchy();
-                _rows.Remove(id);
-            }
+            _alert.EnableInClassList(HiddenClass, label == null);
+            _alert.text = label ?? string.Empty;
         }
 
         /// <param name="label">Nulo para ocultar el botón.</param>
@@ -127,9 +109,13 @@ namespace ImperioAnimal.UI
             _name.text = data.Name;
             _description.text = data.Description;
             _activity.text = data.Activity;
-            _milk.text = data.MilkLabel;
+            _milk.EnableInClassList(HiddenClass, data.MilkLabel == null);
+            _milk.text = data.MilkLabel ?? string.Empty;
             _milk.SetEnabled(data.CanMilk);
             _sell.text = data.SellLabel;
+            _breed.EnableInClassList(HiddenClass, data.BreedLabel == null);
+            _breed.text = data.BreedLabel ?? string.Empty;
+            _breed.SetEnabled(data.CanBreed);
             while (_bars.Count < data.Bars.Length)
                 _bars.Add(CreateBar());
             for (int i = 0; i < _bars.Count; i++)
@@ -146,20 +132,6 @@ namespace ImperioAnimal.UI
                 _bars[i].fill.EnableInClassList("low", !bar.Neutral && bar.Level < 0.4f && bar.Level >= 0.15f);
                 _bars[i].fill.EnableInClassList("critical", !bar.Neutral && bar.Level < 0.15f);
             }
-        }
-
-        (Button, Label, Label) CreateRow(int id)
-        {
-            var row = new Button(() => RowClicked?.Invoke(id)) { name = $"herd-{id}", focusable = false };
-            row.AddToClassList("herd-row");
-            var title = new Label { pickingMode = PickingMode.Ignore };
-            title.AddToClassList("herd-name");
-            var status = new Label { pickingMode = PickingMode.Ignore };
-            status.AddToClassList("herd-status");
-            row.Add(title);
-            row.Add(status);
-            _herd.Add(row);
-            return (row, title, status);
         }
 
         (VisualElement, Label, Label, VisualElement) CreateBar()

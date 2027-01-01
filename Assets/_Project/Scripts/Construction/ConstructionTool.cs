@@ -38,7 +38,8 @@ namespace ImperioAnimal.Construction
         Vector3? _lineStart;
         Vector2 _cancelPress;
         float _yaw;
-        int _highlightedId;
+        int _highlightedId, _unblockedFrame = -1;
+        bool _inputBlocked;
 
         public ConstructionSession Session { get; private set; }
         public ToolMode Mode { get; private set; }
@@ -51,7 +52,17 @@ namespace ImperioAnimal.Construction
         public long CurrentCost { get; private set; }
         /// <summary>Motivo por el que no se puede construir en el cursor.</summary>
         public PlacementIssue Issue { get; private set; }
-        public bool InputBlocked { get; set; }
+        /// <summary>Al desbloquear se ignora el clic en curso: ya lo ha usado quien tenía el control.</summary>
+        public bool InputBlocked
+        {
+            get => _inputBlocked;
+            set
+            {
+                if (_inputBlocked && !value)
+                    _unblockedFrame = Time.frameCount;
+                _inputBlocked = value;
+            }
+        }
         public Func<Vector2, bool> IsPointerOverUI { get; set; }
 
         /// <summary>Consulta previa al seleccionar: devuelve verdadero si otro sistema se queda con el clic.</summary>
@@ -193,7 +204,7 @@ namespace ImperioAnimal.Construction
             Ray ray = _camera.ScreenPointToRay(pointer);
             Vector3 point = default;
             bool onWorld = !overUI && _ground.TryRaycast(ray, MaxRayDistance, out point);
-            bool click = _primary.WasPressedThisFrame() && !overUI;
+            bool click = _primary.WasPressedThisFrame() && !overUI && Time.frameCount != _unblockedFrame;
 
             int hoveredFence = 0;
             if (Mode == ToolMode.Select)

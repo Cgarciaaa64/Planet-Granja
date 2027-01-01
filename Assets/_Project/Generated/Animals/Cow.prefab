@@ -173,8 +173,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2998219576491773144}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: 0.9, z: 0.2}
-  m_Size: 2.6
+  m_LocalReferencePoint: {x: 0, y: 0.85, z: 0.25}
+  m_Size: 2.7
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
@@ -242,27 +242,40 @@ MonoBehaviour:
   - upper: {fileID: 1949383179673642224}
     lower: {fileID: 1478016130165139346}
     foot: {x: 0.19, y: 0, z: -0.69}
-    folded: {x: 0.36, y: 0.05, z: -0.3}
+    folded: {x: 0.33, y: 0.05, z: -0.32}
     bend: -1
     phase: 0
   - upper: {fileID: 8773360573131842223}
     lower: {fileID: 5553010779286746998}
     foot: {x: 0.185, y: 0, z: 0.52}
-    folded: {x: 0.17, y: 0.06, z: 0.36}
+    folded: {x: 0.17, y: 0.06, z: 0.38}
     bend: 1
     phase: 0.75
   - upper: {fileID: 101337974027257617}
     lower: {fileID: 5687877946492120984}
     foot: {x: -0.19, y: 0, z: -0.69}
-    folded: {x: -0.3, y: 0.05, z: -0.34}
+    folded: {x: -0.33, y: 0.05, z: -0.32}
     bend: -1
     phase: 0.5
   - upper: {fileID: 708832312598214640}
     lower: {fileID: 5635608932895558134}
     foot: {x: -0.185, y: 0, z: 0.52}
-    folded: {x: -0.17, y: 0.06, z: 0.4}
+    folded: {x: -0.17, y: 0.06, z: 0.38}
     bend: 1
     phase: 0.25
+  motion:
+    halfStride: 0.33
+    lift: 0.13
+    walkDrop: 0.055
+    lieDrop: 0.6
+    lieSeconds: 2.6
+    footing: {x: 0.55, y: 0.65}
+    headDown: {x: 80, y: 20, z: -50}
+    bodyTilt: 2.5
+    muzzle: {x: 1.245, y: 0.12}
+    chewSpeed: 1
+    headBob: 0
+    fullStrideSpeed: 0.8
 --- !u!1 &3960409562467853234
 GameObject:
   m_ObjectHideFlags: 0
@@ -435,8 +448,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775883196306624693}
   m_AABB:
-    m_Center: {x: 0, y: -0.3, z: 0.2}
-    m_Extent: {x: 0.8, y: 1.1, z: 2.1}
+    m_Center: {x: 0, y: -0.19999993, z: 0.25}
+    m_Extent: {x: 0.76, y: 1.2, z: 2.025}
   m_DirtyAABB: 0
 --- !u!1 &4139811244759564034
 GameObject:
@@ -578,8 +591,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775883196306624693}
   m_AABB:
-    m_Center: {x: 0, y: -0.3, z: 0.2}
-    m_Extent: {x: 0.8, y: 1.1, z: 2.1}
+    m_Center: {x: 0, y: -0.19999993, z: 0.25}
+    m_Extent: {x: 0.76, y: 1.2, z: 2.025}
   m_DirtyAABB: 0
 --- !u!1 &5304580649256756236
 GameObject:
@@ -1073,6 +1086,6 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775883196306624693}
   m_AABB:
-    m_Center: {x: 0, y: -0.3, z: 0.2}
-    m_Extent: {x: 0.8, y: 1.1, z: 2.1}
+    m_Center: {x: 0, y: -0.19999993, z: 0.25}
+    m_Extent: {x: 0.76, y: 1.2, z: 2.025}
   m_DirtyAABB: 0

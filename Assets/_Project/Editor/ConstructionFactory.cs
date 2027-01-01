@@ -18,7 +18,7 @@ namespace ImperioAnimal.Editor
 
         sealed class Palette
         {
-            public Material RedPlanks, Planks, DarkPlanks, White, Shingles, RedShingles, Stone, Metal, Hay, Glass, Water, Steel, Milk;
+            public Material RedPlanks, Planks, DarkPlanks, White, Shingles, RedShingles, Stone, Metal, Hay, Glass, Water, Steel, Milk, Grain;
         }
 
         public static void CreateTextures()
@@ -44,6 +44,7 @@ namespace ImperioAnimal.Editor
                 Metal = Matte("Metal", null, new Color(0.46f, 0.49f, 0.50f)),
                 Hay = Matte("Hay", "Hay", Color.white),
                 Glass = Matte("Glass", null, new Color(0.10f, 0.14f, 0.17f)),
+                Grain = Matte("Grain", "Gravel", new Color(1.35f, 0.95f, 0.42f)),
                 Steel = Matte("Steel", null, new Color(0.74f, 0.77f, 0.79f)),
                 Milk = Matte("Milk", null, new Color(0.95f, 0.94f, 0.90f)),
                 Water = Matte("TroughWater", null, new Color(0.16f, 0.30f, 0.34f)),
@@ -57,8 +58,12 @@ namespace ImperioAnimal.Editor
                     Wall(0f, -1.8f, 5.9f, 0.3f), Wall(-2.8f, 0f, 0.3f, 3.9f), Wall(2.8f, 0f, 0.3f, 3.9f)),
                 Building("milk-tank", "Tanque de leche", new Vector2(3.6f, 2f), 1f, 0.8f, MilkTank(p)),
                 Building("farm-shop", "Tienda", new Vector2(5f, 4.4f), 1.5f, 1f, FarmShop(p)),
+                Facility(Building("coop", "Gallinero", new Vector2(3.4f, 2.6f), 1f, 0.9f, Coop(p)), FacilityKind.Shelter, 0f,
+                    Wall(0f, -1.15f, 3.2f, 0.2f), Wall(-1.55f, 0f, 0.2f, 2.4f), Wall(1.55f, 0f, 0.2f, 2.4f)),
                 Facility(Equipment("feeder", "Comedero", new Vector2(2.6f, 1.1f), Feeder(p), FeederHay(p), 0.44f), FacilityKind.Feeder, 40f),
                 Facility(Equipment("drinker", "Bebedero", new Vector2(2.2f, 0.9f), Drinker(p), DrinkerWater(p), 0.24f), FacilityKind.Drinker, 200f),
+                Facility(Equipment("low-feeder", "Comedero bajo", new Vector2(2f, 0.5f), LowTrough(p), LowGrain(p), 0.06f), FacilityKind.Feeder, 30f),
+                Facility(Equipment("low-drinker", "Bebedero bajo", new Vector2(2f, 0.5f), LowTrough(p), LowWater(p), 0.06f), FacilityKind.Drinker, 60f),
                 Fence("fence-wood", "Valla de madera", BuildableKind.Fence, FencePrefab("FenceWood", p.Planks, 0.075f, 1.25f, new[] { 0.35f, 0.7f, 1.05f }, new Vector2(0.045f, 0.13f), null)),
                 Fence("gate-wood", "Puerta de madera", BuildableKind.Gate, FencePrefab("GateWood", p.DarkPlanks, 0.11f, 1.45f, Array.Empty<float>(), default, WoodDoor(p))),
                 Fence("fence-wire", "Valla de alambre", BuildableKind.Fence, FencePrefab("FenceWire", p.Metal, 0.045f, 1.4f, new[] { 0.2f, 0.45f, 0.7f, 0.95f, 1.2f }, new Vector2(0.016f, 0.016f), null)),
@@ -80,6 +85,19 @@ namespace ImperioAnimal.Editor
             Price(items, "gate-metal", 35f);
             Price(items, "path-dirt", 4f);
             Price(items, "path-gravel", 10f);
+            Price(items, "coop", 180f, 1f, "eggs", 90f);
+            Price(items, "low-feeder", 30f);
+            Price(items, "low-drinker", 40f);
+
+            // Qué se sirve, altura del borde y separación entre animales.
+            Serve(items, "feeder", "hay", 0.85f);
+            Serve(items, "drinker", string.Empty, 0.7f);
+            Serve(items, "low-feeder", "grain", 0.24f, 0.45f);
+            Serve(items, "low-drinker", string.Empty, 0.24f, 0.45f);
+            Serve(items, "coop", string.Empty, 0f, 0.5f, 0.3f);
+            // Los almacenes de la Fase 4 guardan ahora también los productos nuevos.
+            Store(items, "milk-tank", "milk", "milk,goat-milk");
+            Store(items, "barn", "hay", "hay,grain,wool");
             RenderIcons(items);
 
             BuildableCatalog catalog = Paths.LoadOrCreate<BuildableCatalog>(CatalogPath);
@@ -96,6 +114,27 @@ namespace ImperioAnimal.Editor
             material.SetColor("_Color", color);
             material.SetFloat("_Rim", rim);
             return Paths.Save(material, $"{Paths.Materials}/{name}.mat");
+        }
+
+        static void Serve(List<BuildableDefinition> items, string id, string content, float rim, float spacing = 0f, float maxBody = 0f)
+        {
+            BuildableDefinition item = items.Find(i => i.id == id);
+            if (item.rimHeight > 0f || item.slotSpacing > 0f)
+                return;
+            item.content = content;
+            item.rimHeight = rim;
+            item.slotSpacing = spacing;
+            item.maxBodyRadius = maxBody;
+            EditorUtility.SetDirty(item);
+        }
+
+        static void Store(List<BuildableDefinition> items, string id, string before, string after)
+        {
+            BuildableDefinition item = items.Find(i => i.id == id);
+            if (item.storedResource != before)
+                return;
+            item.storedResource = after;
+            EditorUtility.SetDirty(item);
         }
 
         /// <summary>Solo rellena fichas sin precio: los valores ajustados a mano se respetan.</summary>
@@ -282,6 +321,58 @@ namespace ImperioAnimal.Editor
             b.Box(p.Metal, -0.5f, 0.5f, 0.2f, 0.26f, 0.72f, 0.88f);
             b.Box(p.White, -0.32f, 0.32f, 0.95f, 1.35f, 0.66f, 0.715f);
             b.Box(p.Glass, -0.2f, 0.2f, 1.12f, 1.25f, 0.7f, 0.73f);
+            return b;
+        }
+
+        static SolidBuilder Coop(Palette p)
+        {
+            var b = new SolidBuilder();
+            const float w = 1.55f, d = 1.15f, front = 1.75f, back = 1.35f;
+            b.Box(p.Planks, -w, w, -0.8f, back, -d - 0.04f, -d + 0.04f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Box(p.Planks, side * w - 0.04f, side * w + 0.04f, -0.8f, back, -d, d);
+                b.Box(p.White, side * w - 0.07f, side * w + 0.07f, -0.9f, front, d - 0.07f, d + 0.07f);
+                b.Box(p.White, side * w - 0.06f, side * w + 0.06f, -0.9f, back + 0.02f, -d - 0.06f, -d + 0.06f);
+                b.Beam(p.White, new Vector3(side * w, back, -d), new Vector3(side * w, front, d), 0.1f, 0.12f);
+            }
+            b.Box(p.Hay, -w + 0.05f, w - 0.05f, -0.1f, 0.05f, -d + 0.05f, d - 0.1f);
+            // Ponederos al fondo y palos para dormir.
+            b.Box(p.DarkPlanks, -w + 0.06f, w - 0.06f, 0.62f, 0.67f, -d + 0.04f, -d + 0.48f);
+            b.Box(p.DarkPlanks, -w + 0.06f, w - 0.06f, 0.67f, 0.79f, -d + 0.44f, -d + 0.48f);
+            b.Box(p.Hay, -w + 0.1f, w - 0.1f, 0.67f, 0.73f, -d + 0.06f, -d + 0.44f);
+            for (int i = 0; i <= 5; i++)
+                b.Box(p.DarkPlanks, -w + 0.06f + i * (w * 2f - 0.12f) / 5f - 0.015f, -w + 0.06f + i * (w * 2f - 0.12f) / 5f + 0.015f, 0.67f, 1.0f, -d + 0.04f, -d + 0.46f);
+            b.Box(p.RedPlanks, -w, w, front - 0.34f, front - 0.1f, d - 0.03f, d + 0.03f);
+            SlopedSlab(b, p.RedShingles, w + 0.18f, new Vector2(-d - 0.18f, back + 0.02f), new Vector2(d + 0.22f, front + 0.1f));
+            return b;
+        }
+
+        /// <summary>Artesa de madera a ras de suelo para cerdos, ovejas y gallinas.</summary>
+        static SolidBuilder LowTrough(Palette p)
+        {
+            var b = new SolidBuilder();
+            const float w = 0.95f, d = 0.2f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                b.Box(p.DarkPlanks, side * w - 0.03f, side * w + 0.03f, -0.35f, 0.27f, -d - 0.04f, d + 0.04f);
+                b.Box(p.Planks, -w, w, 0.03f, 0.24f, side * d - 0.02f, side * d + 0.02f);
+            }
+            b.Box(p.Planks, -w, w, 0.02f, 0.06f, -d, d);
+            return b;
+        }
+
+        static SolidBuilder LowGrain(Palette p)
+        {
+            var b = new SolidBuilder();
+            b.Box(p.Grain, -0.91f, 0.91f, 0f, 0.14f, -0.18f, 0.18f);
+            return b;
+        }
+
+        static SolidBuilder LowWater(Palette p)
+        {
+            var b = new SolidBuilder();
+            b.Box(p.Water, -0.91f, 0.91f, 0f, 0.14f, -0.18f, 0.18f);
             return b;
         }
 

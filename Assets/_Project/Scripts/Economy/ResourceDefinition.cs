@@ -22,5 +22,10 @@ namespace ImperioAnimal.Economy
         [Range(0f, 0.5f)] public float priceSwing;
         [Tooltip("Precio que los clientes de la tienda consideran normal.")]
         [Min(0f)] public float retailPrice;
+        [Tooltip("Cantidad al día que compran los clientes de una tienda a precio normal. 0 = no se vende en la tienda.")]
+        [Min(0f)] public float shopDemand;
+
+        public bool IsFeed => purchasePrice > 0f;
+        public bool IsProduct => wholesalePrice > 0f;
     }
 }

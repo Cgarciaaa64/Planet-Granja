@@ -62,7 +62,7 @@ namespace ImperioAnimal.Construction
         [Tooltip("Por pieza; en vallas y caminos, por tramo.")]
         [Min(0f)] public float cost;
         [Min(0f)] public float dailyUpkeep;
-        [Tooltip("Identificador del recurso que almacena; vacío si ninguno.")]
+        [Tooltip("Identificadores de los recursos que almacena, separados por comas.")]
         public string storedResource;
         [Min(0f)] public float storageCapacity;
         [Tooltip("Vende leche al público.")]
@@ -70,6 +70,14 @@ namespace ImperioAnimal.Construction
 
         [Header("Animales")]
         public FacilityKind facility;
+        [Tooltip("Recurso que se sirve en un comedero.")]
+        public string content;
+        [Tooltip("Altura del borde: decide qué animales alcanzan.")]
+        [Min(0f)] public float rimHeight;
+        [Tooltip("Separación entre puestos, en metros. 0 = la normal para animales grandes.")]
+        [Min(0f)] public float slotSpacing;
+        [Tooltip("Solo refugios: tamaño máximo de animal que entra. 0 = cualquiera.")]
+        [Min(0f)] public float maxBodyRadius;
         [Tooltip("Kilos de forraje o litros de agua que caben.")]
         [Min(0f)] public float capacity;
         [Tooltip("Muros que cortan el paso, en metros desde el centro. Sin muros, toda la huella es un obstáculo.")]

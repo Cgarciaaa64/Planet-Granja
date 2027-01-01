@@ -1,8 +1,8 @@
 # Imperio Animal: hoja de ruta
 
-**Fase actual:** 4. Producción y economía
-**Estado:** terminada y comprobada el 01/01/2027; pendiente de la revisión del responsable
-**Siguiente tarea:** revisión de la Fase 4 por el responsable del proyecto. La Fase 5 **no empieza sin su autorización**.
+**Fase actual:** 5. Animales avanzados (bloque 2 en curso)
+**Estado:** especies, reproducción y crías terminadas y comprobadas el 01/01/2027; faltan genética, razas y enfermedades
+**Siguiente tarea:** revisión de la reproducción por el responsable. Después, genética. La Fase 6 **no empieza sin su autorización**.
 
 Leyenda: [x] hecho y comprobado · [ ] pendiente
 
@@ -143,7 +143,7 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 - [x] Ventana de cuentas (C) y saldo siempre visible
 - [x] Dinero, existencias y precios incluidos en la partida; las partidas de la Fase 3 siguen cargando
 
-**Resultado esperado:** producir leche con las vacas, venderla y obtener dinero. **Conseguido.**
+**Resultado esperado:** producir leche con las vacas, venderla y obtener dinero. **Conseguido.** Autorizada y guardada en git el 01/01/2027.
 
 ### Pruebas realizadas
 - **90 pruebas automáticas superadas**: 65 de lógica y 25 en la escena real.
@@ -163,9 +163,69 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 ---
 
 ## Fase 5. Animales avanzados
-- [ ] Ovejas, gallinas, cabras y cerdos
-- [ ] Reproducción, crías, genética, enfermedades y razas
-- [ ] Nuevas especies de forma progresiva
+
+### Bloque 1. Nuevas especies
+- [x] Sistema de especies reutilizable: cada una es un plano (cuerpo y movimiento) y una ficha (números)
+- [x] Ovejas: lana; se ven más delgadas al esquilarlas
+- [x] Cabras: leche de cabra
+- [x] Gallinas: huevos, que se recogen enteros
+- [x] Cerdos: engordan y crecen a la vista; se venden por su peso
+- [x] Pienso, comedero bajo y bebedero bajo: cada animal usa solo lo que alcanza
+- [x] Gallinero, solo para gallinas
+- [x] Cuentas y tienda con varios productos, cada uno con su precio y clientela
+
+### Bloque 2. Cría
+- [x] Sexos: se elige al comprar; toro, macho cabrío y gallo con modelo propio
+- [x] Reproducción decidida por el jugador: premio de cría a una hembra, un parto por premio
+- [x] Cortejo animado, gestación y nacimientos
+- [x] Crías con modelo propio, que maman, siguen a su madre y crecen hasta adultas
+- [ ] Genética: características que se heredan y varían
+- [ ] Razas
+- [ ] Enfermedades y cuidados veterinarios
+
+**Resultado esperado:** sistema de animales escalable y reutilizable. **Parcial:** lo es para añadir especies; falta la cría.
+
+### Pruebas realizadas
+- **143 pruebas automáticas superadas**: 114 de lógica y 29 en la escena real. Las de especies usan las fichas reales del juego.
+- Sin premio, ninguna especie cría en diez días. Con un premio, exactamente un parto, y las crías llegan a adultas sanas, cerca y lejos de la cámara.
+- Cada especie vive tres días, cerca y lejos de la cámara, sin escaparse ni enfermar. También las cinco juntas en un mismo corral.
+- Beneficio por animal y día, con venta al mayorista:
+
+| Especie | Precio | Ingresa | Cuesta | Gana | Se paga en |
+|---|---|---|---|---|---|
+| Vaca | 480 € | 33,34 € | 2,18 € | 31,16 € | 15 días |
+| Cerdo | 90 € | 12,57 € | 1,49 € | 11,08 € | 8 días |
+| Cabra | 170 € | 9,67 € | 1,02 € | 8,65 € | 20 días |
+| Oveja | 140 € | 9,18 € | 0,93 € | 8,25 € | 17 días |
+| Gallina | 14 € | 1,00 € | 0,16 € | 0,84 € | 17 días |
+
+- Cría, por hembra y vendiendo las crías ya adultas:
+
+| Especie | Premio | Crías | Gestación | Hasta adulta | Gana al día |
+|---|---|---|---|---|---|
+| Vaca | 150 € | 1 | 3 días | 5 días | 20 € |
+| Oveja | 80 € | 1-2 | 2 días | 3,5 días | 9 € |
+| Cabra | 90 € | 1-2 | 2 días | 3,5 días | 13 € |
+| Cerda | 200 € | 3-5 | 2 días | 5 días | 10 € |
+| Gallina | 18 € | 2-4 | 1 día | 2,5 días | 1,35 € |
+
+- Rendimiento con 38 animales de cinco especies: entre 116 y 184 fps a 1920 × 1080.
+
+### Ajustes tras la revisión del responsable
+- 01/01/2027: se retira la lista de nombres de la pantalla; el nombre solo aparece en la ficha del animal. Un aviso sin nombres lleva a los que necesitan atención.
+- 01/01/2027: los controles pasan a una pantalla propia del menú (también con F1).
+
+### Limitaciones y errores conocidos
+- El cortejo es un saludo afectuoso: no se representa el apareamiento.
+- Las crías todavía no heredan nada de sus padres; llegará con la genética.
+- El corderito y el lechón usan el modelo adulto a escala, con la cabeza mayor.
+- Las gallinas no incuban huevos: los pollitos nacen a su lado.
+- Los cerdos dejan de crecer al llegar a su peso máximo (unos 15 días): a partir de ahí solo cuestan dinero.
+- Las gallinas no ponen en los ponederos: los huevos se recogen de cada gallina.
+- Las especies pequeñas guardan con las vallas la misma distancia que una vaca.
+- Los modelos siguen siendo provisionales, creados por código.
+
+---
 
 ## Fase 6. Trabajadores autónomos
 - [ ] Personajes, tareas, desplazamiento, profesiones, contratación, salarios y zonas
@@ -199,6 +259,7 @@ Autorizada por el responsable el 30/12/2026 y guardada en git.
 | Ajustar la cámara | Editar `Settings/CameraRigSettings` |
 | Rehacer los modelos construibles | `Imperio Animal > Regenerar piezas construibles` |
 | Añadir una pieza | Crear una `Pieza construible` en `Settings/Construction` y añadirla al catálogo |
+| Añadir una especie | Describir su plano en `Editor/AnimalBlueprints.cs` y usar `Imperio Animal > Regenerar animales` |
 | Ajustar precios y gastos | Editar las fichas de `Settings/Construction`, `Settings/Species` y `Settings/Economy` |
 | Compilar | `Imperio Animal > Compilar para Windows` → `Builds/Windows/ImperioAnimal.exe` |
 | Pasar las pruebas | `Window > General > Test Runner` |

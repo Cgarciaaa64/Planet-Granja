@@ -1,30 +1,56 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="GameMenu.uss" />
     <ui:VisualElement name="screen" class="screen" picking-mode="Ignore">
-        <ui:VisualElement name="help" class="panel help" picking-mode="Ignore">
-            <ui:Label text="Controles" class="title" picking-mode="Ignore" />
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="W A S D / flechas" class="key" picking-mode="Ignore" /><ui:Label text="Desplazar (Mayús: rápido)" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Botón derecho" class="key" picking-mode="Ignore" /><ui:Label text="Arrastrar el terreno" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Botón central" class="key" picking-mode="Ignore" /><ui:Label text="Girar e inclinar" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Q / E" class="key" picking-mode="Ignore" /><ui:Label text="Girar" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="T / G" class="key" picking-mode="Ignore" /><ui:Label text="Inclinar" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Rueda / Re Pág, Av Pág" class="key" picking-mode="Ignore" /><ui:Label text="Acercar y alejar" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Inicio" class="key" picking-mode="Ignore" /><ui:Label text="Volver a la vista inicial" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="B" class="key" picking-mode="Ignore" /><ui:Label text="Construir" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="C" class="key" picking-mode="Ignore" /><ui:Label text="Cuentas: vender y comprar" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="Espacio / 1 / 2" class="key" picking-mode="Ignore" /><ui:Label text="Pausa / velocidad" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="F5 / F9" class="key" picking-mode="Ignore" /><ui:Label text="Guardar / cargar partida" class="text" picking-mode="Ignore" /></ui:VisualElement>
-            <ui:VisualElement class="row" picking-mode="Ignore"><ui:Label text="F1 / Esc" class="key" picking-mode="Ignore" /><ui:Label text="Ocultar ayuda / menú" class="text" picking-mode="Ignore" /></ui:VisualElement>
-        </ui:VisualElement>
         <ui:VisualElement name="menu" class="overlay hidden">
-            <ui:VisualElement class="panel menu">
+            <ui:VisualElement name="main" class="panel menu">
                 <ui:Label text="Imperio Animal" class="title menu-title" />
                 <ui:Button name="resume" text="Continuar" class="button primary" />
+                <ui:Button name="open-controls" text="Controles (F1)" class="button" />
                 <ui:Button name="save" text="Guardar partida (F5)" class="button" />
                 <ui:Button name="load" text="Cargar partida (F9)" class="button" />
                 <ui:Button name="recenter" text="Volver a la vista inicial" class="button" />
                 <ui:Toggle name="edge-pan" text="Mover la cámara con el cursor en el borde" class="toggle" />
                 <ui:Button name="quit" text="Salir del juego" class="button" />
+            </ui:VisualElement>
+            <ui:VisualElement name="controls" class="panel controls hidden">
+                <ui:Label text="Controles" class="title menu-title" />
+                <ui:VisualElement class="controls-columns">
+                    <ui:VisualElement class="controls-column">
+                        <ui:Label text="Cámara" class="controls-section" />
+                        <ui:VisualElement class="row"><ui:Label text="W A S D o flechas" class="key" /><ui:Label text="Desplazarse. Con Mayús, más rápido" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Arrastrar con el botón derecho" class="key" /><ui:Label text="Mover el terreno" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Arrastrar con el botón central" class="key" /><ui:Label text="Girar e inclinar la vista" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Q / E" class="key" /><ui:Label text="Girar a los lados" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="T / G" class="key" /><ui:Label text="Inclinar arriba o abajo" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Rueda del ratón" class="key" /><ui:Label text="Acercar y alejar, hacia el cursor" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Re Pág / Av Pág" class="key" /><ui:Label text="Acercar y alejar con el teclado" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Inicio" class="key" /><ui:Label text="Volver a la vista inicial" class="text" /></ui:VisualElement>
+                        <ui:Label text="Animales" class="controls-section" />
+                        <ui:VisualElement class="row"><ui:Label text="Clic en un animal" class="key" /><ui:Label text="Ver su nombre, su estado y lo que puedes hacer" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="M" class="key" /><ui:Label text="Llevarlo a otro sitio" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Premio de cría" class="key" /><ui:Label text="En la ficha de una hembra adulta: buscará pareja y tendrá crías. Sin premio no crían" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Hembra / Macho" class="key" /><ui:Label text="En el panel, pestaña Animales, antes de comprar" class="text" /></ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="controls-column">
+                        <ui:Label text="Construir" class="controls-section" />
+                        <ui:VisualElement class="row"><ui:Label text="B" class="key" /><ui:Label text="Abrir o cerrar el panel de construcción" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Clic" class="key" /><ui:Label text="Colocar. En vallas y caminos, marcar cada punto" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="R / Mayús + R" class="key" /><ui:Label text="Girar la pieza" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="X" class="key" /><ui:Label text="Activar o quitar la cuadrícula" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Clic derecho" class="key" /><ui:Label text="Terminar o cancelar" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Ctrl + Z / Ctrl + Y" class="key" /><ui:Label text="Deshacer y rehacer" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Clic en una pieza" class="key" /><ui:Label text="Seleccionarla" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="M / Supr" class="key" /><ui:Label text="Mover o eliminar lo seleccionado" class="text" /></ui:VisualElement>
+                        <ui:Label text="Granja" class="controls-section" />
+                        <ui:VisualElement class="row"><ui:Label text="C" class="key" /><ui:Label text="Cuentas: vender productos y comprar alimento" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Espacio" class="key" /><ui:Label text="Pausar y continuar" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="1 / 2" class="key" /><ui:Label text="Velocidad normal o rápida" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="F5 / F9" class="key" /><ui:Label text="Guardar y cargar la partida" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="F1" class="key" /><ui:Label text="Abrir esta pantalla" class="text" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Esc" class="key" /><ui:Label text="Cerrar lo que haya abierto o ir al menú" class="text" /></ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Button name="close-controls" text="Volver al menú" class="button primary controls-back" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

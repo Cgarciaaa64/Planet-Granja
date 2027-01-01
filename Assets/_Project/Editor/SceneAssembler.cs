@@ -26,7 +26,7 @@ namespace ImperioAnimal.Editor
             var definition = Paths.Load<WorldDefinition>(Paths.WorldDefinition);
             var vegetation = Paths.Load<VegetationMap>(TerrainBaker.VegetationPath);
             var catalog = Paths.Load<BuildableCatalog>(ConstructionFactory.CatalogPath);
-            var cow = Paths.Load<SpeciesDefinition>(CowFactory.SpeciesPath);
+            SpeciesDefinition[] species = AnimalFactory.LoadAll();
             var tiles = new TerrainData[definition.tilesPerSide * definition.tilesPerSide];
             for (int i = 0; i < tiles.Length; i++)
                 tiles[i] = Paths.Load<TerrainData>(TerrainBaker.TilePath(i % definition.tilesPerSide, i / definition.tilesPerSide));
@@ -67,7 +67,7 @@ namespace ImperioAnimal.Editor
 
             var herd = new GameObject("Herd");
             var herdView = herd.AddComponent<HerdView>();
-            herdView.Configure(ConstructionFactory.Ghost("Marker", new Color(1f, 0.86f, 0.25f, 0.9f), 0.1f));
+            herdView.Configure(ConstructionFactory.Ghost("Marker", new Color(1f, 0.86f, 0.25f, 0.9f), 0.1f), ConstructionFactory.Ghost("Heart", new Color(1f, 0.22f, 0.40f, 0.95f), 0f));
             var animalTool = herd.AddComponent<AnimalTool>();
             animalTool.Configure(input, Paths.Load<Material>(Paths.Materials + "/GhostValid.mat"), Paths.Load<Material>(Paths.Materials + "/GhostInvalid.mat"));
 
@@ -84,8 +84,8 @@ namespace ImperioAnimal.Editor
                 constructionView = view,
                 constructionTool = tool,
                 animalPanel = animalPanel,
-                species = new[] { cow },
-                simulationSettings = Paths.LoadOrCreate<SimulationSettings>(CowFactory.SettingsPath),
+                species = species,
+                simulationSettings = Paths.LoadOrCreate<SimulationSettings>(AnimalFactory.SettingsPath),
                 herdView = herdView,
                 animalTool = animalTool,
                 economyPanel = economyPanel,

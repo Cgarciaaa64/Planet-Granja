@@ -18,7 +18,7 @@ namespace ImperioAnimal.Game
         const float PriceStep = 0.1f;
         const int ShownDays = 6;
 
-        static readonly string[] CategoryNames = { "Mayorista", "Tienda", "Construcción", "Animales", "Forraje", "Agua", "Cuidados", "Mantenimiento" };
+        static readonly string[] CategoryNames = { "Mayorista", "Tienda", "Construcción", "Animales", "Alimento", "Agua", "Cuidados", "Mantenimiento", "Cría" };
 
         readonly FarmBusiness _business;
         readonly SimulationClock _clock;
@@ -34,10 +34,8 @@ namespace ImperioAnimal.Game
             _panel = panel;
             _build = build;
             panel.OpenChanged += RefreshNow;
-            panel.SellSomeClicked += OnSellSome;
-            panel.SellAllClicked += OnSellAll;
-            panel.BuySomeClicked += OnBuySome;
-            panel.BuyMoreClicked += OnBuyMore;
+            panel.SellClicked += OnSellClicked;
+            panel.BuyClicked += OnBuyClicked;
             panel.PriceClicked += OnPriceClicked;
             business.DayClosed += OnDayClosed;
             Refresh();
@@ -46,10 +44,8 @@ namespace ImperioAnimal.Game
         public void Dispose()
         {
             _panel.OpenChanged -= RefreshNow;
-            _panel.SellSomeClicked -= OnSellSome;
-            _panel.SellAllClicked -= OnSellAll;
-            _panel.BuySomeClicked -= OnBuySome;
-            _panel.BuyMoreClicked -= OnBuyMore;
+            _panel.SellClicked -= OnSellClicked;
+            _panel.BuyClicked -= OnBuyClicked;
             _panel.PriceClicked -= OnPriceClicked;
             _business.DayClosed -= OnDayClosed;
         }
@@ -62,29 +58,27 @@ namespace ImperioAnimal.Game
 
         public void RefreshNow() => _next = 0f;
 
-        void OnSellSome() => Sell(SellSome);
-        void OnSellAll() => Sell(float.MaxValue);
-        void OnBuySome() => Buy(BuySome);
-        void OnBuyMore() => Buy(BuyMore);
-
-        void Sell(float liters)
+        void OnSellClicked(string id, bool all)
         {
-            long income = _business.SellMilk(liters);
+            ResourceDefinition resource = _business.Find(id);
+            long income = _business.Sell(resource, all ? float.MaxValue : SellSome);
             if (income > 0)
-                _build.ShowToast($"Leche vendida: {Money.Signed(income)}");
+                _build.ShowToast($"{resource.displayName}: {Money.Signed(income)}");
             RefreshNow();
         }
 
-        void Buy(float kilos)
+        void OnBuyClicked(string id, bool more)
         {
-            if (!_business.BuyHay(kilos))
-                _build.ShowToast("No hay dinero o sitio para más forraje");
+            ResourceDefinition resource = _business.Find(id);
+            if (!_business.Buy(resource, more ? BuyMore : BuySome))
+                _build.ShowToast($"No hay dinero o sitio para más {resource.displayName.ToLower()}");
             RefreshNow();
         }
 
-        void OnPriceClicked(int direction)
+        void OnPriceClicked(string id, int direction)
         {
-            _business.SetShopPrice(_business.ShopPrice + direction * PriceStep);
+            ResourceDefinition resource = _business.Find(id);
+            _business.SetShopPrice(resource, _business.ShopPriceOf(resource) + direction * PriceStep);
             RefreshNow();
         }
 
@@ -96,52 +90,64 @@ namespace ImperioAnimal.Game
             Ledger ledger = _business.Ledger;
             _panel.SetBalance(Money.Text(ledger.Balance), ledger.Balance < 0, $"Hoy {Money.Signed(ledger.Today.Result)}  ·  Cuentas (C)");
             if (ledger.Balance < 0 && !_warnedDebt)
-                _build.ShowToast("Estás en números rojos: vende leche para poder comprar");
+                _build.ShowToast("Estás en números rojos: vende algo para poder comprar");
             _warnedDebt = ledger.Balance < 0;
             if (_panel.IsOpen)
                 _panel.SetAccounts(Describe());
         }
 
-        AccountsView Describe()
+        AccountsView Describe() => new AccountsView
         {
-            Inventory stock = _business.Inventory;
-            float milk = stock.AmountOf(_business.Milk), milkCapacity = stock.CapacityOf(_business.Milk), milkPrice = _business.WholesalePrice;
-            float hay = stock.AmountOf(_business.Hay), hayCapacity = stock.CapacityOf(_business.Hay), space = stock.SpaceFor(_business.Hay);
-            float yesterday = _business.WholesalePriceOn(_business.Ledger.Today.day - 1);
-            string trend = milkPrice > yesterday + 0.005f ? "sube" : milkPrice < yesterday - 0.005f ? "baja" : "igual";
-            bool hasShop = _business.ShopCount > 0;
+            ShopState = _business.ShopCount == 0 ? "El mayorista compra al instante. Con una tienda venderás al público, a mejor precio."
+                : _business.IsShopOpen(_clock.Hours) ? "La tienda está abierta. A la derecha, su precio y lo que vendería al día."
+                : "La tienda está cerrada: abre de 9:00 a 20:00. A la derecha, su precio y lo que vendería al día.",
+            Products = _business.Resources.Where(r => r.IsProduct).Select(DescribeProduct).ToArray(),
+            Feeds = _business.Resources.Where(r => r.IsFeed).Select(DescribeFeed).ToArray(),
+            Due = $"Al acabar el día: cuidados {Money.Text(_business.DailyCare)}, mantenimiento {Money.Text(_business.DailyUpkeep)} y el agua gastada",
+            Today = TodayRows().ToArray(),
+            Days = DayRows().ToArray(),
+        };
 
-            return new AccountsView
+        ProductRow DescribeProduct(ResourceDefinition resource)
+        {
+            float amount = _business.Inventory.AmountOf(resource), capacity = _business.Inventory.CapacityOf(resource), price = _business.WholesalePriceOf(resource);
+            float yesterday = _business.WholesalePriceOn(resource, _business.Ledger.Today.day - 1), shop = _business.ShopPriceOf(resource);
+            string trend = price > yesterday + 0.005f ? "sube" : price < yesterday - 0.005f ? "baja" : "igual";
+            return new ProductRow
             {
-                MilkStock = $"{milk:F0} de {milkCapacity:F0} L en el almacén",
-                MilkLevel = milkCapacity > 0f ? milk / milkCapacity : 0f,
-                MilkPrice = $"El mayorista paga hoy {Money.Text(Money.FromEuros(milkPrice))} por litro ({trend} respecto a ayer)",
-                CanSell = milk >= 0.1f,
-                HasShop = hasShop,
-                ShopState = !hasShop ? "Construye una tienda para vender al público, a mejor precio"
-                    : !_business.IsShopOpen(_clock.Hours) ? "Cerrada: abre de 9:00 a 20:00"
-                    : milk < 0.1f ? "Abierta, pero sin leche que vender" : "Abierta",
-                ShopPrice = $"{Money.Text(Money.FromEuros(_business.ShopPrice))} / L",
-                ShopDemand = hasShop ? $"A este precio se venderían unos {_business.DemandPerDay(_business.ShopPrice):F0} L al día. Precio habitual: {Money.Text(Money.FromEuros(_business.Milk.retailPrice))}" : string.Empty,
-                HayStock = $"{hay:F0} de {hayCapacity:F0} kg en el almacén",
-                HayLevel = hayCapacity > 0f ? hay / hayCapacity : 0f,
-                BuySome = HayLabel(BuySome, space),
-                BuyMore = space > BuySome ? HayLabel(BuyMore, space) : $"{BuyMore:F0} kg: no caben",
-                CanBuySome = CanBuy(BuySome, space),
-                CanBuyMore = space > BuySome && CanBuy(BuyMore, space),
-                Due = $"Al acabar el día: cuidados {Money.Text(_business.DailyCare)}, mantenimiento {Money.Text(_business.DailyUpkeep)} y el agua gastada",
-                Today = TodayRows().ToArray(),
-                Days = DayRows().ToArray(),
+                Id = resource.id,
+                Name = $"{resource.displayName}: {amount:F0} de {capacity:F0} {resource.unit}",
+                Level = capacity > 0f ? amount / capacity : 0f,
+                Price = $"{Money.Text(Money.FromEuros(price))} ({trend})",
+                CanSell = amount >= 0.1f,
+                InShop = _business.ShopCount > 0 && resource.shopDemand > 0f,
+                ShopPrice = Money.Text(Money.FromEuros(shop)),
+                ShopDemand = $"{_business.DemandPerDay(resource, shop):F0} {resource.unit}/día",
             };
         }
 
-        string HayLabel(float kilos, float space)
+        FeedRow DescribeFeed(ResourceDefinition feed)
         {
-            float real = Mathf.Min(kilos, space);
-            return real < 0.5f ? "Almacén lleno" : $"Comprar {real:F0} kg ({Money.Text(_business.HayCost(real))})";
+            float amount = _business.Inventory.AmountOf(feed), capacity = _business.Inventory.CapacityOf(feed), space = _business.Inventory.SpaceFor(feed);
+            return new FeedRow
+            {
+                Id = feed.id,
+                Name = $"{feed.displayName}: {amount:F0} de {capacity:F0} {feed.unit}",
+                Level = capacity > 0f ? amount / capacity : 0f,
+                BuySome = BuyLabel(feed, BuySome, space),
+                BuyMore = space > BuySome ? BuyLabel(feed, BuyMore, space) : $"{BuyMore:F0} {feed.unit}: no caben",
+                CanBuySome = CanBuy(feed, BuySome, space),
+                CanBuyMore = space > BuySome && CanBuy(feed, BuyMore, space),
+            };
         }
 
-        bool CanBuy(float kilos, float space) => space >= 0.5f && _business.Ledger.CanPay(_business.HayCost(Mathf.Min(kilos, space)));
+        string BuyLabel(ResourceDefinition feed, float amount, float space)
+        {
+            float real = Mathf.Min(amount, space);
+            return real < 0.5f ? "Almacén lleno" : $"Comprar {real:F0} {feed.unit} ({Money.Text(_business.CostOf(feed, real))})";
+        }
+
+        bool CanBuy(ResourceDefinition feed, float amount, float space) => space >= 0.5f && _business.Ledger.CanPay(_business.CostOf(feed, Mathf.Min(amount, space)));
 
         IEnumerable<AccountRow> TodayRows()
         {

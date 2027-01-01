@@ -12,12 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f1aecf6968a02045aab4b2a7b678e6e, type: 3}
   m_Name: EconomySettings
   m_EditorClassIdentifier: ImperioAnimal.Economy::ImperioAnimal.Economy.EconomySettings
-  milk: {fileID: 11400000, guid: 565309277b1d4e1408bdb3515250dc67, type: 2}
-  hay: {fileID: 11400000, guid: 6e6489902a3259b45a7fa4cec9f652e3, type: 2}
+  resources:
+  - {fileID: 11400000, guid: 565309277b1d4e1408bdb3515250dc67, type: 2}
+  - {fileID: 11400000, guid: e25298048cdeae245aa6abe58cd16d78, type: 2}
+  - {fileID: 11400000, guid: f15c5f052261d7543890bca953a3e9c0, type: 2}
+  - {fileID: 11400000, guid: 53dc0fb44efa09344a906f89435d5ceb, type: 2}
+  - {fileID: 11400000, guid: 6e6489902a3259b45a7fa4cec9f652e3, type: 2}
+  - {fileID: 11400000, guid: afcd755511ad11941869404308f7c2c0, type: 2}
   startingMoney: 1500
   opensAt: 9
   closesAt: 20
-  litersPerDay: 75
   extraShopShare: 0.35
   shopPriceRange: {x: 0.5, y: 6}
   waterPerThousandLiters: 2.5

@@ -11,7 +11,7 @@ namespace ImperioAnimal.Game
     [Serializable]
     public sealed class GameSave
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 5;
 
         public int version = CurrentVersion;
         /// <summary>Mundo al que pertenece: los árboles retirados solo tienen sentido en él.</summary>

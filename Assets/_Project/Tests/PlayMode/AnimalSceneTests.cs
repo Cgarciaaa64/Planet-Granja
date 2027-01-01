@@ -78,6 +78,7 @@ namespace ImperioAnimal.Tests.PlayMode
             Assert.That(_game.Animals.Animals.Count, Is.EqualTo(3));
             Assert.That(_game.AnimalTool.IsActive, Is.False, "Tras las tres gratuitas se suelta la herramienta, para no comprar sin querer");
             Assert.That(_game.HerdView.VisibleBodies, Is.EqualTo(3));
+            Assert.That(_game.AnimalTool.SelectedId, Is.Zero, "El clic que coloca no debe seleccionar");
             Assert.That(_game.Business.PriceOf(_game.Animals.Species.First()), Is.GreaterThan(0), "La cuarta ya cuesta dinero");
             Assert.That(_game.Construction.State.Records.Any(r => r.definition == "cow"), Is.False);
         }
@@ -155,10 +156,10 @@ namespace ImperioAnimal.Tests.PlayMode
             yield return Frames(3);
             Assert.That(_game.HerdView.VisibleBodies, Is.Zero);
             Assert.That(_game.Animals.Animals.All(a => a.Level == DetailLevel.Far), Is.True);
-            float milk = _game.Animals.Animals.Sum(a => a.vitals.milk);
+            float milk = _game.Animals.Animals.Sum(a => a.vitals.product);
             _game.Clock.SetSpeed(3f);
             yield return new WaitForSeconds(3f);
-            Assert.That(_game.Animals.Animals.Sum(a => a.vitals.milk), Is.GreaterThan(milk));
+            Assert.That(_game.Animals.Animals.Sum(a => a.vitals.product), Is.GreaterThan(milk));
             Look(70f, -34f, 60f);
             yield return Frames(3);
             Assert.That(_game.HerdView.VisibleBodies, Is.EqualTo(3));

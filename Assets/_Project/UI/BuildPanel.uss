@@ -51,3 +51,4 @@
 .info { font-size: 14px; color: rgb(214, 226, 150); margin-bottom: 8px; }
 .card:disabled { opacity: 0.45; }
 .card-price { margin: 0; padding: 0; font-size: 12px; color: rgb(214, 226, 150); -unity-text-align: middle-center; }
+.sex { flex-direction: row; margin-right: 8px; }

@@ -28,8 +28,8 @@ namespace ImperioAnimal.UI
         readonly Dictionary<string, Button> _cards = new Dictionary<string, Button>();
         readonly List<Button> _tabs = new List<Button>();
         IReadOnlyList<BuildItem> _items = Array.Empty<BuildItem>();
-        VisualElement _drawer, _tabRow, _cardRow, _selection;
-        Button _toggle, _undo, _redo, _move, _delete, _gate, _refill;
+        VisualElement _sex, _drawer, _tabRow, _cardRow, _selection;
+        Button _female, _male, _toggle, _undo, _redo, _move, _delete, _gate, _refill;
         Toggle _grid;
         Label _hint, _toast, _selectionName, _selectionInfo;
         string _activeItem;
@@ -40,6 +40,9 @@ namespace ImperioAnimal.UI
 
         public event Action<bool> OpenChanged;
         public event Action<string> ItemClicked;
+        /// <summary>Verdadero para hembra.</summary>
+        public event Action<bool> SexClicked;
+        public event Action CategoryChanged;
         public event Action<bool> GridChanged;
         public event Action UndoClicked, RedoClicked, MoveClicked, DeleteClicked, GateClicked, RefillClicked;
 
@@ -61,6 +64,11 @@ namespace ImperioAnimal.UI
             _gate = root.Q<Button>("gate");
             _refill = root.Q<Button>("refill");
             _selectionInfo = root.Q<Label>("selection-info");
+            _sex = root.Q("sex");
+            _female = root.Q<Button>("sex-female");
+            _female.clicked += () => SexClicked?.Invoke(true);
+            _male = root.Q<Button>("sex-male");
+            _male.clicked += () => SexClicked?.Invoke(false);
             _grid = root.Q<Toggle>("grid");
 
             _toggle.clicked += () => SetOpen(!IsOpen);
@@ -141,6 +149,16 @@ namespace ImperioAnimal.UI
                 _cards.Add(id, card);
             }
             SetActiveItem(_activeItem);
+            CategoryChanged?.Invoke();
+        }
+
+        /// <summary>Muestra la elección de sexo en lugar de la cuadrícula, que no afecta a los animales.</summary>
+        public void SetSex(bool visible, bool female)
+        {
+            _sex.EnableInClassList(HiddenClass, !visible);
+            _grid.EnableInClassList(HiddenClass, visible);
+            _female.EnableInClassList(ActiveClass, female);
+            _male.EnableInClassList(ActiveClass, !female);
         }
 
         public void SetActiveItem(string id)

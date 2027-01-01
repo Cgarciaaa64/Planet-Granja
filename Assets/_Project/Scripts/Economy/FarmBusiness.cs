@@ -17,7 +17,9 @@ namespace ImperioAnimal.Economy
         public DaySummary today = new DaySummary();
         public DaySummary[] history = Array.Empty<DaySummary>();
         public StoredAmount[] stock = Array.Empty<StoredAmount>();
+        /// <summary>Solo en partidas de la Fase 4, cuando la tienda vendía únicamente leche.</summary>
         public float shopPrice;
+        public StoredAmount[] shopPrices = Array.Empty<StoredAmount>();
         public int giftedAnimals;
         public float unpaidWater;
     }
@@ -33,6 +35,7 @@ namespace ImperioAnimal.Economy
         readonly EconomySettings _settings;
         readonly ConstructionState _construction;
         readonly AnimalSimulation _animals;
+        readonly Dictionary<string, float> _shopPrices = new Dictionary<string, float>();
         float _unpaidWater;
         /// <summary>Fracciones de céntimo de las ventas continuas de la tienda.</summary>
         double _shopCents;
@@ -43,49 +46,54 @@ namespace ImperioAnimal.Economy
             _construction = construction;
             _animals = animals;
             Ledger = new Ledger(Money.FromEuros(settings.startingMoney));
-            ShopPrice = settings.milk.retailPrice;
             MeasureBuildings();
-            foreach (ResourceDefinition resource in Resources)
-                Inventory.Set(resource, resource.startAmount);
+            ResetStock();
             construction.Changed += _ => MeasureBuildings();
         }
 
         public Ledger Ledger { get; }
         public Inventory Inventory { get; } = new Inventory();
-        public ResourceDefinition Milk => _settings.milk;
-        public ResourceDefinition Hay => _settings.hay;
-        IEnumerable<ResourceDefinition> Resources => new[] { Milk, Hay };
+        public IReadOnlyList<ResourceDefinition> Resources => _settings.resources;
 
         public int ShopCount { get; private set; }
-        /// <summary>€ por litro que pide la tienda.</summary>
-        public float ShopPrice { get; private set; }
         /// <summary>Animales de la dotación inicial ya entregados.</summary>
         public int GiftedAnimals { get; private set; }
+
+        public bool LastWasGift { get; private set; }
 
         /// <summary>Ha terminado un día y se han cobrado sus gastos.</summary>
         public event Action<DaySummary> DayClosed;
 
         // ---- Precios ----
 
-        /// <summary>€ por litro del mayorista hoy. Sube y baja suavemente, igual en todas las partidas.</summary>
-        public float WholesalePrice => WholesalePriceOn(Ledger.Today.day);
+        public ResourceDefinition Find(string id) =>
+            Array.Find(_settings.resources, r => r.id == id) ?? throw new KeyNotFoundException($"No existe el recurso «{id}».");
 
-        public float WholesalePriceOn(int day) =>
-            Milk.wholesalePrice * (1f + Milk.priceSwing * Mathf.Clamp(Noise.Gradient(day * 0.37f, 0.5f, PriceSeed) * 1.6f, -1f, 1f));
+        /// <summary>€ por unidad que paga hoy el mayorista. Sube y baja suavemente, igual en todas las partidas.</summary>
+        public float WholesalePriceOf(ResourceDefinition resource) => WholesalePriceOn(resource, Ledger.Today.day);
 
-        public void SetShopPrice(float euros) =>
-            ShopPrice = Mathf.Clamp(Mathf.Round(euros * 20f) / 20f, _settings.shopPriceRange.x, _settings.shopPriceRange.y);
-
-        /// <summary>Litros por hora que comprarían los clientes: cuanto más cara, menos.</summary>
-        public float DemandPerHour(float price)
+        public float WholesalePriceOn(ResourceDefinition resource, int day)
         {
-            if (ShopCount == 0)
-                return 0f;
-            float interest = Mathf.Clamp(1.8f - 0.8f * price / Milk.retailPrice, 0f, 1.5f);
-            return _settings.litersPerDay / (_settings.closesAt - _settings.opensAt) * interest * (1f + _settings.extraShopShare * (ShopCount - 1));
+            int seed = PriceSeed;
+            foreach (char letter in resource.id)
+                seed = seed * 31 + letter;
+            return resource.wholesalePrice * (1f + resource.priceSwing * Mathf.Clamp(Noise.Gradient(day * 0.37f, 0.5f, seed) * 1.6f, -1f, 1f));
         }
 
-        public float DemandPerDay(float price) => DemandPerHour(price) * (_settings.closesAt - _settings.opensAt);
+        /// <summary>€ por unidad que pide la tienda.</summary>
+        public float ShopPriceOf(ResourceDefinition resource) => _shopPrices.TryGetValue(resource.id, out float price) ? price : resource.retailPrice;
+
+        public void SetShopPrice(ResourceDefinition resource, float euros) => _shopPrices[resource.id] =
+            Mathf.Clamp(Mathf.Round(euros * 20f) / 20f, resource.retailPrice * _settings.shopPriceRange.x, resource.retailPrice * _settings.shopPriceRange.y);
+
+        /// <summary>Unidades por día que comprarían los clientes: cuanto más caro, menos.</summary>
+        public float DemandPerDay(ResourceDefinition resource, float price)
+        {
+            if (ShopCount == 0 || resource.shopDemand <= 0f)
+                return 0f;
+            float interest = Mathf.Clamp(1.8f - 0.8f * price / resource.retailPrice, 0f, 1.5f);
+            return resource.shopDemand * interest * (1f + _settings.extraShopShare * (ShopCount - 1));
+        }
 
         public bool IsShopOpen(double hours)
         {
@@ -93,59 +101,85 @@ namespace ImperioAnimal.Economy
             return ShopCount > 0 && time >= _settings.opensAt && time < _settings.closesAt;
         }
 
-        // ---- Ordeño y venta ----
+        // ---- Recoger y vender ----
 
-        /// <returns>Litros recogidos. Lo que no cabe en el almacén se queda en la ubre.</returns>
-        public float MilkAnimal(int id)
+        /// <summary>Cuánto se le puede recoger ahora a un animal, sin contar el espacio del almacén.</summary>
+        public float HarvestableFrom(Animal animal)
+        {
+            SpeciesDefinition species = _animals.DefinitionOf(animal);
+            if (string.IsNullOrEmpty(species.product) || animal.vitals.product < species.minHarvest)
+                return 0f;
+            return species.countable ? Mathf.Floor(animal.vitals.product) : animal.vitals.product;
+        }
+
+        /// <returns>Cantidad recogida. Lo que no cabe en el almacén se queda en el animal.</returns>
+        public float Harvest(int id)
         {
             if (!_animals.TryGet(id, out Animal animal))
                 return 0f;
-            float liters = Mathf.Min(animal.vitals.milk, Inventory.SpaceFor(Milk));
-            animal.vitals.milk -= liters;
-            Inventory.Add(Milk, liters);
-            return liters;
+            float amount = HarvestableFrom(animal);
+            if (amount <= 0f)
+                return 0f;
+            SpeciesDefinition species = _animals.DefinitionOf(animal);
+            ResourceDefinition resource = Find(species.product);
+            amount = Mathf.Min(amount, Inventory.SpaceFor(resource));
+            if (species.countable)
+                amount = Mathf.Floor(amount + 0.001f);
+            animal.vitals.product -= amount;
+            Inventory.Add(resource, amount);
+            return amount;
         }
 
-        public float MilkAll()
+        /// <returns>Lo recogido de cada recurso.</returns>
+        public Dictionary<ResourceDefinition, float> HarvestAll()
         {
-            float total = 0f;
+            var totals = new Dictionary<ResourceDefinition, float>();
             foreach (Animal animal in _animals.Animals)
-                total += MilkAnimal(animal.id);
-            return total;
+            {
+                float amount = Harvest(animal.id);
+                if (amount <= 0f)
+                    continue;
+                ResourceDefinition resource = Find(_animals.DefinitionOf(animal).product);
+                totals.TryGetValue(resource, out float total);
+                totals[resource] = total + amount;
+            }
+            return totals;
         }
 
         /// <returns>Céntimos ingresados.</returns>
-        public long SellMilk(float liters)
+        public long Sell(ResourceDefinition resource, float amount)
         {
-            long income = Money.FromEuros(Inventory.Take(Milk, liters) * (double)WholesalePrice);
+            if (!resource.IsProduct)
+                return 0;
+            long income = Money.FromEuros(Inventory.Take(resource, amount) * (double)WholesalePriceOf(resource));
             Ledger.Record(income, MoneyCategory.Wholesale);
             return income;
         }
 
-        // ---- Forraje ----
+        // ---- Alimento ----
 
-        public long HayCost(float kilos) => Money.FromEuros(kilos * (double)Hay.purchasePrice);
+        public long CostOf(ResourceDefinition feed, float amount) => Money.FromEuros(amount * (double)feed.purchasePrice);
 
         /// <summary>Compra lo que quepa en el almacén. Falso si no cabe nada o no hay dinero.</summary>
-        public bool BuyHay(float kilos)
+        public bool Buy(ResourceDefinition feed, float amount)
         {
-            kilos = Mathf.Min(kilos, Inventory.SpaceFor(Hay));
-            long cost = HayCost(kilos);
-            if (kilos < 0.5f || !Ledger.CanPay(cost))
+            amount = Mathf.Min(amount, Inventory.SpaceFor(feed));
+            long cost = CostOf(feed, amount);
+            if (!feed.IsFeed || amount < 0.5f || !Ledger.CanPay(cost))
                 return false;
-            Inventory.Add(Hay, kilos);
+            Inventory.Add(feed, amount);
             Ledger.Record(-cost, MoneyCategory.Feed);
             return true;
         }
 
-        /// <returns>Kilos servidos en el comedero.</returns>
+        /// <returns>Cantidad servida en el comedero.</returns>
         public float RefillFeeder(int id)
         {
             if (!_animals.Facilities.TryGet(id, out Facility facility) || facility.Kind != FacilityKind.Feeder)
                 return 0f;
-            float kilos = Inventory.Take(Hay, facility.Capacity - _animals.Facilities.AmountIn(id));
-            _animals.Facilities.Fill(id, kilos);
-            return kilos;
+            float amount = Inventory.Take(Find(facility.Content), facility.Capacity - _animals.Facilities.AmountIn(id));
+            _animals.Facilities.Fill(id, amount);
+            return amount;
         }
 
         // ---- Animales ----
@@ -159,7 +193,8 @@ namespace ImperioAnimal.Economy
         public void Acquire(SpeciesDefinition species)
         {
             long price = PriceOf(species);
-            if (price == 0)
+            LastWasGift = price == 0;
+            if (LastWasGift)
                 GiftedAnimals++;
             Ledger.Record(-price, MoneyCategory.Animals);
         }
@@ -168,7 +203,22 @@ namespace ImperioAnimal.Economy
         public long ResaleValue(Animal animal)
         {
             SpeciesDefinition species = _animals.DefinitionOf(animal);
-            return Money.FromEuros(species.price * species.resaleShare * animal.vitals.health);
+            float value = species.pricePerKilo > 0f ? species.pricePerKilo * animal.weight : species.price * species.resaleShare * Mathf.Lerp(0.3f, 1f, animal.Growth);
+            return Money.FromEuros(value * animal.vitals.health);
+        }
+
+        public long TreatPrice(SpeciesDefinition species) => Money.FromEuros(species.breedingCost);
+
+        /// <summary>Compra y da el premio de cría. Falso si no procede o no hay dinero.</summary>
+        public bool GiveBreedingTreat(int id)
+        {
+            if (!_animals.TryGet(id, out Animal animal))
+                return false;
+            long price = TreatPrice(_animals.DefinitionOf(animal));
+            if (!Ledger.CanPay(price) || !_animals.GiveBreedingTreat(id))
+                return false;
+            Ledger.Record(-price, MoneyCategory.Breeding);
+            return true;
         }
 
         public long SellAnimal(int id)
@@ -208,9 +258,16 @@ namespace ImperioAnimal.Economy
                 return;
             double day = Math.Floor(from / 24.0) * 24.0;
             double open = Math.Min(to, day + _settings.closesAt) - Math.Max(from, day + _settings.opensAt);
-            if (open <= 0.0 || Inventory.AmountOf(Milk) <= 0f)
+            if (open <= 0.0)
                 return;
-            _shopCents += Inventory.Take(Milk, (float)(DemandPerHour(ShopPrice) * open)) * (double)ShopPrice * 100.0;
+            float share = (float)(open / (_settings.closesAt - _settings.opensAt));
+            foreach (ResourceDefinition resource in Resources)
+            {
+                if (resource.shopDemand <= 0f || Inventory.AmountOf(resource) <= 0f)
+                    continue;
+                float price = ShopPriceOf(resource);
+                _shopCents += Inventory.Take(resource, DemandPerDay(resource, price) * share) * (double)price * 100.0;
+            }
             long whole = (long)Math.Floor(_shopCents);
             // Se ingresa de euro en euro para no refrescar la interfaz en cada fotograma.
             if (whole < 100)
@@ -237,11 +294,23 @@ namespace ImperioAnimal.Economy
                 BuildableDefinition definition = _construction.Catalog.Get(record.definition);
                 if (definition.isShop)
                     ShopCount++;
-                if (!string.IsNullOrEmpty(definition.storedResource) && capacities.ContainsKey(definition.storedResource))
-                    capacities[definition.storedResource] += definition.storageCapacity;
+                if (string.IsNullOrEmpty(definition.storedResource))
+                    continue;
+                foreach (string id in definition.storedResource.Split(','))
+                {
+                    if (capacities.ContainsKey(id))
+                        capacities[id] += definition.storageCapacity;
+                }
             }
             foreach (ResourceDefinition resource in Resources)
                 Inventory.SetCapacity(resource, capacities[resource.id]);
+        }
+
+        void ResetStock()
+        {
+            _shopPrices.Clear();
+            foreach (ResourceDefinition resource in Resources)
+                Inventory.Set(resource, resource.startAmount);
         }
 
         // ---- Partidas ----
@@ -253,7 +322,7 @@ namespace ImperioAnimal.Economy
             today = Ledger.Today,
             history = Ledger.History.ToArray(),
             stock = Resources.Select(r => new StoredAmount { resource = r.id, amount = Inventory.AmountOf(r) }).ToArray(),
-            shopPrice = ShopPrice,
+            shopPrices = Resources.Where(r => r.shopDemand > 0f).Select(r => new StoredAmount { resource = r.id, amount = ShopPriceOf(r) }).ToArray(),
             giftedAnimals = GiftedAnimals,
             unpaidWater = _unpaidWater,
         };
@@ -267,17 +336,26 @@ namespace ImperioAnimal.Economy
             {
                 // Partida de una versión anterior: conserva la granja y recibe el dinero inicial.
                 Ledger.Restore(Money.FromEuros(_settings.startingMoney), new DaySummary { day = day }, Array.Empty<DaySummary>());
-                foreach (ResourceDefinition resource in Resources)
-                    Inventory.Set(resource, resource.startAmount);
-                ShopPrice = Milk.retailPrice;
+                ResetStock();
                 GiftedAnimals = _animals.Animals.Count;
                 _unpaidWater = 0f;
                 return;
             }
             Ledger.Restore(snapshot.balance, snapshot.today, snapshot.history);
             foreach (ResourceDefinition resource in Resources)
-                Inventory.Set(resource, snapshot.stock.FirstOrDefault(s => s.resource == resource.id).amount);
-            SetShopPrice(snapshot.shopPrice);
+            {
+                // Un recurso que no existía al guardar empieza con su cantidad inicial.
+                int index = Array.FindIndex(snapshot.stock, s => s.resource == resource.id);
+                Inventory.Set(resource, index >= 0 ? snapshot.stock[index].amount : resource.startAmount);
+            }
+            _shopPrices.Clear();
+            foreach (StoredAmount item in snapshot.shopPrices)
+            {
+                if (Array.Exists(_settings.resources, r => r.id == item.resource))
+                    SetShopPrice(Find(item.resource), item.amount);
+            }
+            if (snapshot.shopPrices.Length == 0 && snapshot.shopPrice > 0f)
+                SetShopPrice(Find("milk"), snapshot.shopPrice);
             GiftedAnimals = snapshot.giftedAnimals;
             _unpaidWater = snapshot.unpaidWater;
         }

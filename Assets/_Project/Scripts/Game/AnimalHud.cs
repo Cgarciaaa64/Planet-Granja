@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ImperioAnimal.Animals;
 using ImperioAnimal.Core;
 using ImperioAnimal.Economy;
@@ -20,7 +21,7 @@ namespace ImperioAnimal.Game
         readonly SimulationClock _clock;
         readonly AnimalPanel _panel;
         readonly BuildPanel _build;
-        readonly List<HerdRow> _rows = new List<HerdRow>();
+        readonly List<int> _needy = new List<int>();
         readonly HashSet<int> _warned = new HashSet<int>();
         readonly HashSet<int> _warnedFull = new HashSet<int>();
         int _sellConfirmation;
@@ -36,7 +37,9 @@ namespace ImperioAnimal.Game
             _panel = panel;
             _build = build;
             panel.SpeedClicked += SetSpeed;
-            panel.RowClicked += OnRowClicked;
+            panel.AlertClicked += OnAlertClicked;
+            panel.BreedClicked += OnBreedClicked;
+            simulation.Born += OnBorn;
             panel.FocusClicked += OnFocusClicked;
             panel.MoveClicked += tool.BeginMovingSelected;
             panel.MilkClicked += OnMilkClicked;
@@ -54,7 +57,9 @@ namespace ImperioAnimal.Game
         public void Dispose()
         {
             _panel.SpeedClicked -= SetSpeed;
-            _panel.RowClicked -= OnRowClicked;
+            _panel.AlertClicked -= OnAlertClicked;
+            _panel.BreedClicked -= OnBreedClicked;
+            _simulation.Born -= OnBorn;
             _panel.FocusClicked -= OnFocusClicked;
             _panel.MoveClicked -= _tool.BeginMovingSelected;
             _panel.MilkClicked -= OnMilkClicked;
@@ -94,19 +99,20 @@ namespace ImperioAnimal.Game
             _panel.SetClock($"Día {_clock.Day}  ·  {_clock.HourOfDay:00}:{_clock.Minute:00}");
             _panel.SetSpeed(Array.IndexOf(Speeds, _clock.Speed));
 
-            _rows.Clear();
-            float milk = 0f;
+            _needy.Clear();
+            int ready = 0;
             foreach (Animal animal in _simulation.Animals)
             {
                 string problem = ProblemOf(animal);
-                _rows.Add(new HerdRow { Id = animal.id, Name = animal.name, Status = problem ?? (IsFull(animal) ? "Ubre llena: hay que ordeñarla" : Describe(animal)), Alert = problem != null });
+                if (problem != null)
+                    _needy.Add(animal.id);
                 Warn(animal, problem);
                 WarnFull(animal);
-                milk += animal.vitals.milk;
+                if (_business.HarvestableFrom(animal) > 0f)
+                    ready++;
             }
-            _panel.SetHerd(_rows, _tool.SelectedId);
-            bool noSpace = _business.Inventory.SpaceFor(_business.Milk) < 0.1f;
-            _panel.SetMilkAll(_rows.Count == 0 ? null : noSpace ? "Almacén de leche lleno" : $"Ordeñar a todas ({milk:F0} L)", !noSpace && milk >= 1f);
+            _panel.SetAlert(_needy.Count == 0 ? null : _needy.Count == 1 ? "1 animal necesita atención" : $"{_needy.Count} animales necesitan atención");
+            _panel.SetMilkAll(_simulation.Animals.Count == 0 ? null : ready == 0 ? "Nada que recoger todavía" : $"Recoger de {ready} {(ready == 1 ? "animal" : "animales")}", ready > 0);
             _panel.SetAnimal(_simulation.TryGet(_tool.SelectedId, out Animal selected) ? CardFor(selected) : (AnimalCard?)null);
         }
 
@@ -116,30 +122,47 @@ namespace ImperioAnimal.Game
             if (problem == null)
                 _warned.Remove(animal.id);
             else if (_warned.Add(animal.id))
-                _build.ShowToast($"{animal.name}: {char.ToLower(problem[0])}{problem.Substring(1)}");
+                _build.ShowToast($"{LabelOf(animal)}: {char.ToLower(problem[0])}{problem.Substring(1)}");
         }
 
-        bool IsFull(Animal animal) => animal.vitals.milk >= _simulation.DefinitionOf(animal).milkCapacity - 0.01f;
+        string LabelOf(Animal animal) => _simulation.DefinitionOf(animal).LabelFor(animal.female, animal.IsAdult);
+
+        bool IsFull(Animal animal)
+        {
+            SpeciesDefinition species = _simulation.DefinitionOf(animal);
+            return !string.IsNullOrEmpty(species.product) && animal.vitals.product >= species.productCapacity - 0.01f;
+        }
 
         void WarnFull(Animal animal)
         {
             if (!IsFull(animal))
                 _warnedFull.Remove(animal.id);
-            else if (_warnedFull.Add(animal.id))
-                _build.ShowToast($"{animal.name} tiene la ubre llena y ha dejado de producir");
+            else if (_warnedFull.Add(animal.id) && _simulation.DefinitionOf(animal).warnWhenFull)
+                _build.ShowToast($"{LabelOf(animal)}: no puede producir más hasta que recojas");
         }
 
-        void OnMilkClicked() => ReportMilk(_business.MilkAnimal(_tool.SelectedId));
-
-        void OnMilkAllClicked() => ReportMilk(_business.MilkAll());
-
-        void ReportMilk(float liters)
+        void OnMilkClicked()
         {
-            bool full = _business.Inventory.SpaceFor(_business.Milk) < 0.1f;
-            string text = full ? "El almacén de leche está lleno: vende o construye un tanque" : "Leche recogida";
-            _build.ShowToast(liters >= 0.05f ? $"+{liters:F1} L. {text}" : text);
+            if (!_simulation.TryGet(_tool.SelectedId, out Animal animal))
+                return;
+            ResourceDefinition resource = _business.Find(_simulation.DefinitionOf(animal).product);
+            float amount = _business.Harvest(animal.id);
+            _build.ShowToast(amount > 0f ? $"+{Quantity(resource, amount)} de {resource.displayName.ToLower()}" : $"No cabe más {resource.displayName.ToLower()}: vende o amplía el almacén");
             RefreshNow();
         }
+
+        void OnMilkAllClicked()
+        {
+            Dictionary<ResourceDefinition, float> totals = _business.HarvestAll();
+            string text = string.Join("  ·  ", totals.Select(t => $"{t.Key.displayName} +{Quantity(t.Key, t.Value)}"));
+            bool left = _simulation.Animals.Any(a => _business.HarvestableFrom(a) > 0f);
+            if (left)
+                text += (text.Length > 0 ? ". " : string.Empty) + "Hay almacenes llenos: vende o amplíalos";
+            _build.ShowToast(text);
+            RefreshNow();
+        }
+
+        static string Quantity(ResourceDefinition resource, float amount) => $"{amount.ToString(amount % 1f == 0f ? "F0" : "F1")} {resource.unit}";
 
         /// <summary>Vender un animal no se puede deshacer: pide un segundo clic.</summary>
         void OnSellClicked()
@@ -149,7 +172,7 @@ namespace ImperioAnimal.Game
             if (_sellConfirmation == animal.id && Time.unscaledTime < _sellConfirmationUntil)
             {
                 _sellConfirmation = 0;
-                _build.ShowToast($"{animal.name} vendida: {Money.Signed(_business.SellAnimal(animal.id))}");
+                _build.ShowToast($"{LabelOf(animal)}, a otro hogar: {Money.Signed(_business.SellAnimal(animal.id))}");
                 _tool.Select(0);
             }
             else
@@ -167,41 +190,94 @@ namespace ImperioAnimal.Game
             SpeciesDefinition species = _simulation.DefinitionOf(animal);
             Vitals v = animal.vitals;
             int years = (int)(animal.ageDays / 365f);
+            bool produces = !string.IsNullOrEmpty(species.product) && animal.Productivity > 0f;
+            ResourceDefinition resource = produces ? _business.Find(species.product) : null;
+            float harvest = _business.HarvestableFrom(animal);
+            var bars = new List<NeedBar> { Percent("Alimento", v.food), Percent("Agua", v.water), Percent("Energía", v.energy), Percent("Salud", v.health) };
+            if (produces)
+            {
+                bars.Add(new NeedBar { Label = species.productLabel, Value = $"{v.product:F1} de {species.productCapacity:F0} {resource.unit}", Level = v.product / species.productCapacity, Neutral = true });
+                bars.Add(new NeedBar { Label = "Producción", Value = ProductionOf(animal, species, resource), Level = IsFull(animal) ? 0f : VitalsModel.ProductionQuality(v), Neutral = true });
+            }
+            if (species.growthPerDay > 0f)
+                bars.Add(new NeedBar { Label = "Peso", Value = $"{animal.weight:F0} de {species.adultWeight.y:F0} kg", Level = animal.weight / species.adultWeight.y, Neutral = true });
+            if (!animal.IsAdult)
+                bars.Add(new NeedBar { Label = "Crecimiento", Value = $"{animal.Growth * 100f:F0} %", Level = animal.Growth, Neutral = true });
+            if (animal.IsPregnant)
+                bars.Add(new NeedBar { Label = "Gestación", Value = $"faltan {animal.gestationLeft:F1} días", Level = 1f - animal.gestationLeft / species.gestationDays, Neutral = true });
+            BreedingIssue breeding = _simulation.CheckBreeding(animal);
             return new AnimalCard
             {
                 Name = animal.name,
-                Description = $"{species.displayName} {species.breed.ToLower()}  ·  {(animal.female ? "hembra" : "macho")}\n{years} años  ·  {animal.weight:F0} kg",
+                Description = $"{LabelOf(animal)}  ·  {species.breed}\n{(animal.female ? "Hembra" : "Macho")}  ·  {AgeOf(animal, years)}  ·  {animal.CurrentWeight.ToString(animal.CurrentWeight < 10f ? "F1" : "F0")} kg",
                 Activity = ProblemOf(animal) ?? Describe(animal),
-                MilkLabel = _business.Inventory.SpaceFor(_business.Milk) < 0.1f ? "Almacén de leche lleno" : $"Ordeñar ({v.milk:F1} L)",
-                CanMilk = v.milk >= 0.5f && _business.Inventory.SpaceFor(_business.Milk) >= 0.1f,
+                BreedLabel = breeding == BreedingIssue.NotPossible ? null : DescribeBreeding(animal, breeding),
+                CanBreed = breeding == BreedingIssue.None,
+                MilkLabel = produces ? $"{species.harvestVerb} ({Quantity(resource, harvest > 0f ? harvest : v.product)})" : null,
+                CanMilk = harvest > 0f && _business.Inventory.SpaceFor(resource) >= (species.countable ? 1f : 0.05f),
                 SellLabel = IsConfirming(animal) ? "¿Seguro? Pulsa otra vez" : $"Vender ({Money.Text(_business.ResaleValue(animal))})",
-                Bars = new[]
-                {
-                    Percent("Alimento", v.food),
-                    Percent("Agua", v.water),
-                    Percent("Energía", v.energy),
-                    Percent("Salud", v.health),
-                    new NeedBar { Label = "Leche en la ubre", Value = $"{v.milk:F1} de {species.milkCapacity:F0} L", Level = v.milk / species.milkCapacity, Neutral = true },
-                    new NeedBar { Label = "Producción", Value = ProductionOf(animal, species), Level = v.milk >= species.milkCapacity ? 0f : VitalsModel.MilkQuality(v), Neutral = true },
-                },
+                Bars = bars.ToArray(),
             };
+        }
+
+        static string AgeOf(Animal animal, int years) =>
+            years > 0 ? $"{years} {(years == 1 ? "año" : "años")}" : animal.ageDays < 1f ? "recién nacido" : $"{animal.ageDays:F0} {(animal.ageDays < 1.5f ? "día" : "días")}";
+
+        string DescribeBreeding(Animal animal, BreedingIssue issue) => issue switch
+        {
+            BreedingIssue.None => $"Premio de cría ({Money.Text(_business.TreatPrice(_simulation.DefinitionOf(animal)))})",
+            BreedingIssue.TooYoung => "Aún no es adulta",
+            BreedingIssue.AlreadyLooking => animal.CannotReachMate ? "No puede llegar hasta un macho" : "Buscando pareja",
+            BreedingIssue.Pregnant => "Preñada",
+            BreedingIssue.Resting => $"Descansa del parto ({animal.restLeft:F1} días)",
+            BreedingIssue.Weak => "Demasiado débil para criar",
+            BreedingIssue.NoMale => "Necesita un macho adulto cerca",
+            _ => "No caben más de esta especie",
+        };
+
+        void OnBreedClicked()
+        {
+            if (!_simulation.TryGet(_tool.SelectedId, out Animal animal))
+                return;
+            bool given = _business.GiveBreedingTreat(animal.id);
+            _build.ShowToast(given ? "Premio entregado: buscará pareja en cuanto pueda" : "No tienes suficiente dinero para el premio");
+            RefreshNow();
+        }
+
+        void OnBorn(Animal mother, IReadOnlyList<Animal> litter)
+        {
+            string young = _simulation.DefinitionOf(mother).youngName.ToLower();
+            _build.ShowToast(litter.Count == 1 ? $"¡Ha nacido un {young}!" : $"¡Han nacido {litter.Count} {Plural(young)}!");
+            RefreshNow();
+        }
+
+        static string Plural(string noun) => noun.EndsWith("n") ? noun.Substring(0, noun.Length - 2) + "ones" : noun + "s";
+
+        /// <summary>Lleva la cámara a los animales con problemas, de uno en uno.</summary>
+        void OnAlertClicked()
+        {
+            if (_needy.Count == 0)
+                return;
+            int next = (_needy.IndexOf(_tool.SelectedId) + 1) % _needy.Count;
+            _tool.Select(_needy[next]);
+            OnFocusClicked();
         }
 
         static NeedBar Percent(string label, float level) => new NeedBar { Label = label, Value = $"{level * 100f:F0} %", Level = level };
 
-        static string ProductionOf(Animal animal, SpeciesDefinition species)
+        string ProductionOf(Animal animal, SpeciesDefinition species, ResourceDefinition resource)
         {
-            if (animal.vitals.milk >= species.milkCapacity)
-                return "Ubre llena";
-            float rate = species.milkPerHour * VitalsModel.MilkQuality(animal.vitals);
-            return rate > 0f ? $"{rate:F1} L/hora" : "Detenida";
+            if (IsFull(animal))
+                return "Detenida: hay que recoger";
+            float perDay = species.productPerHour * 24f * VitalsModel.ProductionQuality(animal.vitals);
+            return perDay > 0f ? $"{perDay:F1} {resource.unit}/día" : "Detenida";
         }
 
         static string ProblemOf(Animal animal)
         {
             Vitals v = animal.vitals;
             if (v.health < 0.5f)
-                return "Está débil y enferma";
+                return "Salud muy baja";
             if (v.water < 0.15f && animal.Activity != Activity.Drinking)
                 return "Tiene mucha sed";
             if (v.food < 0.15f && animal.Activity != Activity.Eating && animal.Activity != Activity.Grazing)
@@ -213,17 +289,13 @@ namespace ImperioAnimal.Game
         {
             Activity.Walking => "Caminando",
             Activity.Grazing => "Pastando",
-            Activity.Eating => "Comiendo forraje",
+            Activity.Eating => "Comiendo",
             Activity.Drinking => "Bebiendo",
             Activity.Lying => "Descansando",
-            _ => "Tranquila",
+            Activity.Courting => "Con su pareja",
+            Activity.Nursing => "Mamando",
+            _ => "En calma",
         };
-
-        void OnRowClicked(int id)
-        {
-            _tool.Select(id);
-            OnFocusClicked();
-        }
 
         void OnFocusClicked()
         {

@@ -26,9 +26,13 @@ MonoBehaviour:
   clearMargin: 2
   cost: 1200
   dailyUpkeep: 4
-  storedResource: hay
+  storedResource: hay,grain,wool
   storageCapacity: 1500
   isShop: 0
   facility: 0
+  content: 
+  rimHeight: 0
+  slotSpacing: 0
+  maxBodyRadius: 0
   capacity: 0
   walls: []

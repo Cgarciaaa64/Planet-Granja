@@ -8,28 +8,35 @@ namespace ImperioAnimal.Animals
     public sealed class AnimalView : MonoBehaviour
     {
         static readonly int SeedId = Shader.PropertyToID("_Seed");
+        static readonly int YouthId = Shader.PropertyToID("_Youth");
+        static readonly int ProductId = Shader.PropertyToID("_Product");
         const int MediumFrameSkip = 3;
+        const float LookSeconds = 0.5f;
 
         AnimalRig _rig;
         IWorldGround _ground;
         Vector2 _shown;
-        float _heading, _speed, _turn, _skipped;
+        Renderer[] _parts;
+        MaterialPropertyBlock _block;
+        float _heading, _speed, _turn, _skipped, _nextLook;
 
         public Animal Animal { get; private set; }
+        /// <summary>Modelo con el que se creó. Si el animal crece y cambia, hay que crear otro cuerpo.</summary>
+        public GameObject Prefab { get; private set; }
 
-        public void Bind(Animal animal, IWorldGround ground)
+        public void Bind(Animal animal, GameObject prefab, IWorldGround ground)
         {
+            Prefab = prefab;
             Animal = animal;
             _ground = ground;
             _rig = GetComponent<AnimalRig>();
             _rig.SetSeed(animal.coatSeed + animal.id * 0.7f);
-            var block = new MaterialPropertyBlock();
-            block.SetFloat(SeedId, animal.coatSeed);
-            foreach (Renderer part in GetComponentsInChildren<Renderer>(true))
-                part.SetPropertyBlock(block);
+            _block = new MaterialPropertyBlock();
+            _parts = GetComponentsInChildren<Renderer>(true);
+            RefreshLook();
             name = animal.name;
             Teleport();
-            _rig.Snap(new AnimalPose { Activity = animal.Activity }, ground);
+            _rig.Snap(new AnimalPose { Activity = animal.Activity, RimHeight = animal.RimHeight }, ground);
         }
 
         /// <param name="deltaTime">Segundos de simulación; 0 en pausa.</param>
@@ -49,12 +56,27 @@ namespace ImperioAnimal.Animals
             _shown = next;
             _heading = heading;
             Place();
+            if (Time.time > _nextLook)
+                RefreshLook();
 
             _skipped += deltaTime;
             if (Animal.Level != DetailLevel.Near && (Time.frameCount + Animal.id) % MediumFrameSkip != 0)
                 return;
-            _rig.Animate(new AnimalPose { Activity = Animal.Activity, Speed = _speed, Turn = _turn }, _skipped, _ground);
+            _rig.Animate(new AnimalPose { Activity = Animal.Activity, Speed = _speed, Turn = _turn, RimHeight = Animal.RimHeight }, _skipped, _ground);
             _skipped = 0f;
+        }
+
+        /// <summary>Lana sin esquilar y tamaño, que cambian despacio.</summary>
+        void RefreshLook()
+        {
+            _nextLook = Time.time + LookSeconds;
+            _block.SetFloat(SeedId, Animal.coatSeed);
+            _block.SetFloat(ProductId, Animal.ProductLevel);
+            _block.SetFloat(YouthId, 1f - Animal.Growth);
+            _rig.SetYouth(1f - Animal.Growth);
+            foreach (Renderer part in _parts)
+                part.SetPropertyBlock(_block);
+            transform.localScale = Vector3.one * Animal.Scale;
         }
 
         void Teleport()

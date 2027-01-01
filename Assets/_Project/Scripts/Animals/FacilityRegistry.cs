@@ -18,7 +18,17 @@ namespace ImperioAnimal.Animals
     public sealed class FacilitySlot
     {
         public Facility Facility { get; internal set; }
-        public Vector2 Position { get; internal set; }
+        /// <summary>Borde del comedero o, en un refugio, el sitio donde tumbarse.</summary>
+        internal Vector2 Edge;
+        internal Vector2 Outward;
+
+        /// <summary>Dónde se coloca un animal según lo que alcanza su cuello.</summary>
+        public Vector2 StandFor(SpeciesDefinition species) => Edge + Outward * species.reach;
+
+        /// <summary>Último punto al que se llega esquivando obstáculos; desde ahí, los pequeños se arriman.</summary>
+        public Vector2 ApproachFor(SpeciesDefinition species) => Edge + Outward * Mathf.Max(species.reach, MinApproach);
+
+        const float MinApproach = 0.85f;
         public float Heading { get; internal set; }
         /// <summary>Animal que lo ocupa o se dirige a él; 0 si está libre.</summary>
         public int Occupant { get; internal set; }
@@ -30,6 +40,18 @@ namespace ImperioAnimal.Animals
         public FacilityKind Kind { get; internal set; }
         public Vector2 Center { get; internal set; }
         public float Capacity { get; internal set; }
+        /// <summary>Recurso que contiene un comedero.</summary>
+        public string Content { get; internal set; }
+        public float RimHeight { get; internal set; }
+        public float MaxBodyRadius { get; internal set; }
+
+        public bool Serves(SpeciesDefinition species) => Kind switch
+        {
+            FacilityKind.Feeder => Content == species.feed && RimHeight <= species.muzzleHeight,
+            FacilityKind.Drinker => RimHeight <= species.muzzleHeight,
+            // Un animal muy pequeño no ocupa el refugio de los grandes si tiene el suyo, pero puede usarlo.
+            _ => MaxBodyRadius <= 0f || species.bodyRadius <= MaxBodyRadius,
+        };
         public FacilitySlot[] Slots { get; internal set; }
     }
 
@@ -39,8 +61,7 @@ namespace ImperioAnimal.Animals
         /// <summary>El bebedero tiene grifo: se rellena solo, en litros por hora.</summary>
         const float TapLitersPerHour = 120f;
         const float SlotSpacing = 1.15f;
-        /// <summary>Del borde del comedero al centro del animal.</summary>
-        const float SlotDistance = 1.2f;
+        const float ShelterSpacing = 1.9f;
 
         readonly ConstructionState _construction;
         readonly Dictionary<int, Facility> _facilities = new Dictionary<int, Facility>();
@@ -139,33 +160,47 @@ namespace ImperioAnimal.Animals
                 Kind = definition.facility,
                 Center = new Vector2(record.start.x, record.start.z),
                 Capacity = definition.capacity,
+                Content = definition.content,
+                RimHeight = definition.rimHeight,
+                MaxBodyRadius = definition.maxBodyRadius,
             };
-            facility.Slots = CreateSlots(facility, definition.footprint, record.yaw).ToArray();
+            facility.Slots = CreateSlots(facility, definition, record.yaw).ToArray();
             _facilities.Add(record.id, facility);
             if (!_amounts.ContainsKey(record.id))
                 _amounts[record.id] = definition.capacity;
         }
 
-        static IEnumerable<FacilitySlot> CreateSlots(Facility facility, Vector2 footprint, float yaw)
+        static IEnumerable<FacilitySlot> CreateSlots(Facility facility, BuildableDefinition definition, float yaw)
         {
-            var axes = new OrientedRect(facility.Center, footprint, yaw);
-            int count = Mathf.Max(1, Mathf.FloorToInt((footprint.x + 0.3f) / SlotSpacing));
+            Vector2 size = definition.footprint;
+            var axes = new OrientedRect(facility.Center, size, yaw);
             if (facility.Kind == FacilityKind.Shelter)
             {
-                // Dentro del refugio, mirando hacia la salida.
-                count = Mathf.Max(1, Mathf.FloorToInt((footprint.x - 1f) / 1.9f));
-                for (int i = 0; i < count; i++)
-                    yield return Slot((i - (count - 1) * 0.5f) * 1.9f, 0f, yaw);
+                // Dentro, mirando hacia la salida. Los refugios de animales pequeños tienen varias filas.
+                float gap = definition.slotSpacing > 0f ? definition.slotSpacing : ShelterSpacing;
+                int columns = Mathf.Max(1, Mathf.FloorToInt((size.x - 1f) / gap + 0.01f)), rows = Mathf.Max(1, Mathf.FloorToInt((size.y - 1.2f) / (gap * 1.5f)));
+                for (int row = 0; row < rows; row++)
+                {
+                    for (int i = 0; i < columns; i++)
+                        yield return Slot((i - (columns - 1) * 0.5f) * gap, (row - (rows - 1) * 0.5f) * gap * 1.2f, 0f, yaw);
+                }
                 yield break;
             }
+            float spacing = definition.slotSpacing > 0f ? definition.slotSpacing : SlotSpacing;
+            int count = Mathf.Max(1, Mathf.FloorToInt((size.x + 0.3f) / spacing));
             foreach (int side in new[] { 1, -1 })
             {
                 for (int i = 0; i < count; i++)
-                    yield return Slot((i - (count - 1) * 0.5f) * SlotSpacing, side * (footprint.y * 0.5f + SlotDistance), side > 0 ? yaw + 180f : yaw);
+                    yield return Slot((i - (count - 1) * 0.5f) * spacing, side * size.y * 0.5f, side, side > 0 ? yaw + 180f : yaw);
             }
 
-            FacilitySlot Slot(float x, float z, float heading) =>
-                new FacilitySlot { Facility = facility, Position = axes.Center + axes.AxisX * x + axes.AxisY * z, Heading = heading };
+            FacilitySlot Slot(float x, float z, float side, float heading) => new FacilitySlot
+            {
+                Facility = facility,
+                Edge = axes.Center + axes.AxisX * x + axes.AxisY * z,
+                Outward = axes.AxisY * side,
+                Heading = heading,
+            };
         }
     }
 }

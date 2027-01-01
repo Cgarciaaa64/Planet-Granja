@@ -12,6 +12,8 @@ namespace ImperioAnimal.Animals
         public float Speed;
         /// <summary>Grados por segundo.</summary>
         public float Turn;
+        /// <summary>Altura del comedero del que come o bebe, en metros.</summary>
+        public float RimHeight;
     }
 
     /// <summary>
@@ -33,15 +35,38 @@ namespace ImperioAnimal.Animals
             [Range(0f, 1f)] public float phase;
         }
 
-        const float StepsPerMeter = 1f / 1.06f;
+        /// <summary>Medidas del movimiento de una especie. Los valores por defecto son los de una vaca.</summary>
+        [Serializable]
+        public class Motion
+        {
+            [Tooltip("Medio recorrido del casco mientras apoya.")]
+            public float halfStride = 0.33f;
+            public float lift = 0.13f;
+            [Tooltip("Cuánto baja el cuerpo al caminar, para que alcancen las patas.")]
+            public float walkDrop = 0.055f;
+            public float lieDrop = 0.6f;
+            public float lieSeconds = 2.6f;
+            [Tooltip("Del centro a los puntos donde mide la pendiente, delante y detrás.")]
+            public Vector2 footing = new Vector2(0.55f, 0.65f);
+            [Tooltip("Grados que giran la base del cuello, su mitad y la cabeza al bajar al suelo.")]
+            public Vector3 headDown = new Vector3(80f, 20f, -50f);
+            [Tooltip("Grados que se inclina el cuerpo al bajar la cabeza.")]
+            public float bodyTilt = 2.5f;
+            [Tooltip("Altura del hocico con la cabeza alta y en el suelo.")]
+            public Vector2 muzzle = new Vector2(1.245f, 0.12f);
+            public float chewSpeed = 1f;
+            [Tooltip("Vaivén de la cabeza al andar, en metros. Propio de las aves.")]
+            public float headBob;
+            [Tooltip("Velocidad a la que el paso alcanza toda su amplitud.")]
+            public float fullStrideSpeed = 0.8f;
+        }
+
         const float StanceShare = 0.62f;
-        const float HalfStride = 0.33f;
-        const float LieDrop = 0.6f;
-        const float LieSeconds = 2.6f;
 
         [SerializeField] Transform body, chest, hips, neckBase, neckMiddle, head, leftEar, rightEar;
         [SerializeField] Transform[] tail = Array.Empty<Transform>();
         [SerializeField] Leg[] legs = Array.Empty<Leg>();
+        [SerializeField] Motion motion = new Motion();
 
         struct LegRest
         {
@@ -50,10 +75,10 @@ namespace ImperioAnimal.Animals
         }
 
         LegRest[] _rest;
-        Vector3 _bodyRest;
-        float _cycle, _walk, _lie, _headDown, _time, _pitch, _seed, _earFlick, _nextFlick, _look, _lookTarget, _nextLook;
+        Vector3 _bodyRest, _headRest;
+        float _cycle, _walk, _lie, _headDown, _time, _pitch, _seed, _earFlick, _nextFlick, _tender, _suckle, _look, _lookTarget, _nextLook;
 
-        public void Configure(Transform[] core, Transform[] tailBones, Leg[] legBones)
+        public void Configure(Transform[] core, Transform[] tailBones, Leg[] legBones, Motion motionValues)
         {
             body = core[0];
             chest = core[1];
@@ -65,6 +90,7 @@ namespace ImperioAnimal.Animals
             rightEar = core[7];
             tail = tailBones;
             legs = legBones;
+            motion = motionValues;
         }
 
         public void SetSeed(float seed)
@@ -74,11 +100,14 @@ namespace ImperioAnimal.Animals
             _cycle = seed * 0.37f % 1f;
         }
 
+        /// <summary>Las crías tienen la cabeza grande para su cuerpo.</summary>
+        public void SetYouth(float youth) => head.localScale = Vector3.one * (1f + 0.32f * Mathf.Clamp01(youth));
+
         /// <summary>Coloca el esqueleto ya en la postura final, sin transición.</summary>
         public void Snap(in AnimalPose pose, IWorldGround ground)
         {
             _lie = pose.Activity == Activity.Lying ? 1f : 0f;
-            _headDown = HeadTarget(pose.Activity);
+            _headDown = HeadTarget(pose);
             _walk = 0f;
             _pitch = 0f;
             Animate(pose, 0f, ground);
@@ -90,10 +119,10 @@ namespace ImperioAnimal.Animals
                 MeasureRest();
             _time += deltaTime;
             float turning = Mathf.Clamp01(Mathf.Abs(pose.Turn) / 60f) * 0.35f;
-            _walk = Damp(_walk, Mathf.Max(Mathf.Clamp01(pose.Speed / 0.8f), turning), 6f, deltaTime);
-            _lie = Mathf.MoveTowards(_lie, pose.Activity == Activity.Lying ? 1f : 0f, deltaTime / LieSeconds);
-            _headDown = Damp(_headDown, HeadTarget(pose.Activity), 1.9f, deltaTime);
-            _cycle = Mathf.Repeat(_cycle + (pose.Speed + turning * 0.6f) * StepsPerMeter * deltaTime, 1f);
+            _walk = Damp(_walk, Mathf.Max(Mathf.Clamp01(pose.Speed / motion.fullStrideSpeed), turning), 6f, deltaTime);
+            _lie = Mathf.MoveTowards(_lie, pose.Activity == Activity.Lying ? 1f : 0f, deltaTime / motion.lieSeconds);
+            _headDown = Damp(_headDown, HeadTarget(pose), 1.9f, deltaTime);
+            _cycle = Mathf.Repeat(_cycle + (pose.Speed / transform.lossyScale.y + turning * motion.halfStride * 1.8f) * StanceShare / (2f * motion.halfStride) * deltaTime, 1f);
 
             PoseBody(pose, deltaTime, ground);
             PoseNeck(pose, deltaTime);
@@ -102,28 +131,34 @@ namespace ImperioAnimal.Animals
             PoseTail(pose);
         }
 
-        static float HeadTarget(Activity activity) => activity switch
+        float HeadTarget(in AnimalPose pose)
         {
-            Activity.Grazing => 1f,
-            Activity.Eating => 0.47f,
-            Activity.Drinking => 0.56f,
-            _ => 0f,
-        };
+            if (pose.Activity == Activity.Grazing)
+                return 1f;
+            if (pose.Activity == Activity.Courting)
+                return 0.1f;
+            if (pose.Activity != Activity.Eating && pose.Activity != Activity.Drinking)
+                return 0f;
+            // Un palmo por debajo del borde. Al principio el cuello gira mucho y la cabeza baja poco.
+            float target = pose.RimHeight / transform.lossyScale.y - 0.05f * motion.muzzle.x;
+            return Mathf.Pow(Mathf.InverseLerp(motion.muzzle.x, motion.muzzle.y, target), 0.75f);
+        }
 
         void PoseBody(in AnimalPose pose, float deltaTime, IWorldGround ground)
         {
             float lie = Ease(_lie), beat = _cycle * Mathf.PI * 2f;
-            float bob = _walk * (0.055f + 0.012f * Mathf.Cos(beat * 2f));
-            float breath = 0.004f * Mathf.Sin(_time * 1.6f);
-            body.localPosition = _bodyRest + new Vector3(0.012f * _walk * Mathf.Sin(beat), breath - bob - LieDrop * lie, 0f);
+            float bob = _walk * motion.walkDrop * (1f + 0.22f * Mathf.Cos(beat * 2f));
+            float breath = 0.004f * _bodyRest.y * Mathf.Sin(_time * 1.6f);
+            body.localPosition = _bodyRest + new Vector3(0.012f * _bodyRest.y * _walk * Mathf.Sin(beat), breath - bob - motion.lieDrop * lie, 0f);
 
             // El lomo sigue la pendiente del terreno.
             Vector3 origin = transform.position, forward = transform.forward;
-            float front = Height(ground, origin + forward * 0.55f), back = Height(ground, origin - forward * 0.65f);
-            _pitch = Damp(_pitch, Mathf.Clamp(-Mathf.Atan2(front - back, 1.2f) * Mathf.Rad2Deg, -25f, 25f), 7f, deltaTime <= 0f ? 1f : deltaTime);
+            float scale = transform.lossyScale.y, span = (motion.footing.x + motion.footing.y) * scale;
+            float front = Height(ground, origin + forward * motion.footing.x * scale), back = Height(ground, origin - forward * motion.footing.y * scale);
+            _pitch = Damp(_pitch, Mathf.Clamp(-Mathf.Atan2(front - back, span) * Mathf.Rad2Deg, -25f, 25f), 7f, deltaTime <= 0f ? 1f : deltaTime);
             // Al tumbarse dobla primero las manos; al levantarse sube primero las patas.
             float kneel = Mathf.Sin(_lie * Mathf.PI) * 9f;
-            body.localRotation = Quaternion.Euler(_pitch + kneel + _headDown * 2.5f, 0f, 1.3f * _walk * Mathf.Sin(beat) + 7f * lie);
+            body.localRotation = Quaternion.Euler(_pitch + kneel + _headDown * motion.bodyTilt, 0f, 1.3f * _walk * Mathf.Sin(beat) + 7f * lie);
             chest.localRotation = Quaternion.Euler(0f, 1.6f * _walk * Mathf.Sin(beat), 0f);
             hips.localRotation = Quaternion.Euler(0f, -2.2f * _walk * Mathf.Sin(beat), 1.5f * _walk * Mathf.Sin(beat));
             chest.localScale = Vector3.one * (1f + 0.008f * Mathf.Sin(_time * 1.6f));
@@ -140,16 +175,33 @@ namespace ImperioAnimal.Animals
             _look = Damp(_look, pose.Speed > 0.1f ? Mathf.Clamp(pose.Turn * 0.35f, -25f, 25f) : _lookTarget * (1f - down), 1.7f, deltaTime);
 
             // Mordiscos cortos al pastar, sorbos al beber y rumia el resto del tiempo.
-            float chew = pose.Activity == Activity.Grazing ? 4.5f * Mathf.Sin(_time * 5.2f) + 6f * Mathf.Sin(_time * 0.9f + _seed)
-                : pose.Activity == Activity.Eating ? 5f * Mathf.Sin(_time * 4.6f)
-                : pose.Activity == Activity.Drinking ? 1.5f * Mathf.Sin(_time * 6f)
+            float rhythm = _time * motion.chewSpeed;
+            float chew = pose.Activity == Activity.Grazing ? 4.5f * Mathf.Sin(rhythm * 5.2f) + 6f * Mathf.Sin(_time * 0.9f + _seed)
+                : pose.Activity == Activity.Eating ? 5f * Mathf.Sin(rhythm * 4.6f)
+                : pose.Activity == Activity.Drinking ? 1.5f * Mathf.Sin(rhythm * 6f)
                 : 0.8f * Mathf.Sin(_time * 4f);
             float sweep = pose.Activity == Activity.Grazing ? 11f * Mathf.Sin(_time * 0.55f + _seed) : 0f;
+            float lift = 0f, tilt = 0f;
+            _tender = Mathf.MoveTowards(_tender, pose.Activity == Activity.Courting ? 1f : 0f, deltaTime * 1.2f);
+            _suckle = Mathf.MoveTowards(_suckle, pose.Activity == Activity.Nursing ? 1f : 0f, deltaTime * 1.5f);
+            if (_tender > 0f)
+            {
+                // Se saludan frotando las caras, cada uno a su ritmo.
+                sweep += _tender * 15f * Mathf.Sin(_time * 1.5f + _seed);
+                tilt = _tender * 13f * Mathf.Sin(_time * 1.5f + _seed + 0.9f);
+                lift = _tender * 5f * Mathf.Sin(_time * 0.8f + _seed);
+            }
+            // La cría estira el cuello hacia arriba y da empujoncitos.
+            lift -= _suckle * (20f + 5f * Mathf.Sin(_time * 7f));
             float nod = 3f * _walk * Mathf.Sin(beat);
 
-            neckBase.localRotation = Quaternion.Euler(80f * down + nod, _look * 0.35f + sweep * 0.6f, 0f);
-            neckMiddle.localRotation = Quaternion.Euler(20f * down + nod * 0.5f, _look * 0.3f + sweep * 0.4f, 0f);
-            head.localRotation = Quaternion.Euler(-46f * down * down - 4f * down + chew * 0.6f - nod, _look * 0.35f, chew * 0.25f);
+            neckBase.localRotation = Quaternion.Euler(motion.headDown.x * down + nod + lift, _look * 0.35f + sweep * 0.6f, 0f);
+            neckMiddle.localRotation = Quaternion.Euler(motion.headDown.y * down + nod * 0.5f, _look * 0.3f + sweep * 0.4f, 0f);
+            head.localRotation = Quaternion.Euler(motion.headDown.z * Mathf.Lerp(down, down * down, 0.9f) + chew * 0.6f - nod, _look * 0.35f + sweep * 0.5f * _tender, chew * 0.25f + tilt);
+
+            // Las aves mantienen la cabeza quieta en el aire y la adelantan de golpe en cada paso.
+            if (motion.headBob > 0f)
+                head.localPosition = _headRest + new Vector3(0f, 0f, motion.headBob * _walk * (Mathf.Repeat(_cycle * 2f, 1f) - 0.5f) * -2f);
 
             if (_time > _nextFlick)
             {
@@ -167,13 +219,13 @@ namespace ImperioAnimal.Animals
             float t = Mathf.Repeat(_cycle + leg.phase, 1f), reach, lift = 0f;
             if (t < StanceShare)
             {
-                reach = Mathf.Lerp(HalfStride, -HalfStride, t / StanceShare);
+                reach = Mathf.Lerp(motion.halfStride, -motion.halfStride, t / StanceShare);
             }
             else
             {
                 float swing = (t - StanceShare) / (1f - StanceShare);
-                reach = Mathf.Lerp(-HalfStride, HalfStride, Ease(swing));
-                lift = 0.13f * Mathf.Sin(swing * Mathf.PI);
+                reach = Mathf.Lerp(-motion.halfStride, motion.halfStride, Ease(swing));
+                lift = motion.lift * Mathf.Sin(swing * Mathf.PI);
             }
             float lie = Ease(_lie);
             Vector3 local = leg.foot + new Vector3(0f, lift * _walk, reach * _walk);
@@ -183,7 +235,7 @@ namespace ImperioAnimal.Animals
 
             Vector3 hip = leg.upper.position, toFoot = target - hip;
             float upper = rest.UpperLength * transform.lossyScale.y, lower = rest.LowerLength * transform.lossyScale.y;
-            float distance = Mathf.Clamp(toFoot.magnitude, Mathf.Abs(upper - lower) + 0.01f, upper + lower - 0.002f);
+            float distance = Mathf.Clamp(toFoot.magnitude, Mathf.Abs(upper - lower) * 1.02f + 0.0001f, (upper + lower) * 0.998f);
             Vector3 along = toFoot.normalized;
             float offset = (upper * upper - lower * lower + distance * distance) / (2f * distance);
             float height = Mathf.Sqrt(Mathf.Max(0f, upper * upper - offset * offset));
@@ -197,7 +249,7 @@ namespace ImperioAnimal.Animals
 
         void PoseTail(in AnimalPose pose)
         {
-            float swing = (12f + 10f * Mathf.Sin(_time * 0.31f + _seed)) * Mathf.Sin(_time * 1.9f + _seed), lie = Ease(_lie);
+            float swing = (12f + 10f * Mathf.Sin(_time * 0.31f + _seed)) * Mathf.Sin(_time * Mathf.Lerp(1.9f, 6.5f, Mathf.Max(_suckle, _tender * 0.5f)) + _seed), lie = Ease(_lie);
             for (int i = 0; i < tail.Length; i++)
                 tail[i].localRotation = Quaternion.Euler(i == 0 ? 6f * _walk - 30f * lie : 5f * Mathf.Sin(_time * 1.3f + i), 0f, swing * (0.4f + 0.35f * i) + (i == 0 ? 0f : 14f * lie));
         }
@@ -205,6 +257,7 @@ namespace ImperioAnimal.Animals
         void MeasureRest()
         {
             _bodyRest = body.localPosition;
+            _headRest = head.localPosition;
             _rest = new LegRest[legs.Length];
             Quaternion toLocal = Quaternion.Inverse(transform.rotation);
             float scale = 1f / transform.lossyScale.y;

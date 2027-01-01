@@ -24,15 +24,24 @@ namespace ImperioAnimal.Editor
             public Vector3 A, B, Squash;
             public float RadiusA, RadiusB, Blend;
             public int Bone;
+            public bool Bumpy;
             public Region Region;
         }
 
         const float WeightSoftness = 0.045f;
+        /// <summary>Tamaño respecto a una vaca: ajusta transiciones, oclusión y precisión.</summary>
+        readonly float _scale;
+
+        /// <summary>Los volúmenes que se añadan mientras sea verdadero tendrán bultos, como la lana.</summary>
+        public bool Bumpy { get; set; }
+
+        public SculptedBody(float scale = 1f) => _scale = scale;
+
         readonly List<Part> _parts = new List<Part>();
 
         /// <param name="squash">Escala de cada eje: 0,5 en X hace el volumen la mitad de ancho.</param>
         public void Add(int bone, Vector3 a, Vector3 b, float radiusA, float radiusB, float blend = 0.07f, Region region = Region.Coat, Vector3? squash = null) =>
-            _parts.Add(new Part { A = a, B = b, RadiusA = radiusA, RadiusB = radiusB, Blend = blend, Bone = bone, Region = region, Squash = squash ?? Vector3.one });
+            _parts.Add(new Part { A = a, B = b, RadiusA = radiusA, RadiusB = radiusB, Blend = blend, Bone = bone, Region = region, Squash = squash ?? Vector3.one, Bumpy = Bumpy });
 
         /// <summary>Añade el volumen y su simétrico; los huesos izquierdo y derecho pueden ser distintos.</summary>
         public void AddPair(int leftBone, int rightBone, Vector3 a, Vector3 b, float radiusA, float radiusB, float blend = 0.07f, Region region = Region.Coat, Vector3? squash = null)
@@ -111,10 +120,16 @@ namespace ImperioAnimal.Editor
 
         float Distance(Vector3 p)
         {
-            float distance = float.PositiveInfinity;
+            float relief = float.NaN, distance = float.PositiveInfinity;
             foreach (Part part in _parts)
             {
                 float d = PartDistance(part, p);
+                if (part.Bumpy)
+                {
+                    if (float.IsNaN(relief))
+                        relief = Relief(p);
+                    d -= relief;
+                }
                 if (float.IsPositiveInfinity(distance))
                 {
                     distance = d;
@@ -126,9 +141,15 @@ namespace ImperioAnimal.Editor
             return distance;
         }
 
+        float Relief(Vector3 p)
+        {
+            Vector3 q = p * (6.5f / _scale);
+            return 0.022f * _scale * (Core.Noise.Gradient(q.x + q.y * 0.6f, q.z + q.y * 0.5f, 41) + 0.6f * Core.Noise.Gradient(q.z * 2f - q.x, q.y * 2f + q.x * 0.5f, 42));
+        }
+
         Vector3 Gradient(Vector3 p)
         {
-            const float e = 0.004f;
+            float e = 0.004f * _scale;
             var g = new Vector3(
                 Distance(p + Vector3.right * e) - Distance(p - Vector3.right * e),
                 Distance(p + Vector3.up * e) - Distance(p - Vector3.up * e),
@@ -150,15 +171,15 @@ namespace ImperioAnimal.Editor
             var perRegion = new float[4];
             for (int i = 0; i < distances.Length; i++)
             {
-                float w = Mathf.Exp(-(distances[i] - nearest) / WeightSoftness);
+                float w = Mathf.Exp(-(distances[i] - nearest) / (WeightSoftness * _scale));
                 perBone.TryGetValue(_parts[i].Bone, out float current);
                 perBone[_parts[i].Bone] = Mathf.Max(current, w);
-                float r = Mathf.Exp(-(distances[i] - nearest) / 0.012f);
+                float r = Mathf.Exp(-(distances[i] - nearest) / (0.012f * _scale));
                 perRegion[(int)_parts[i].Region] = Mathf.Max(perRegion[(int)_parts[i].Region], r);
             }
             float regions = perRegion[0] + perRegion[1] + perRegion[2] + perRegion[3];
             // Oclusión: cuánto se cierra el cuerpo alrededor de este punto.
-            float open = Mathf.Clamp01(Distance(p + normal * 0.16f) / 0.16f);
+            float open = Mathf.Clamp01(Distance(p + normal * (0.16f * _scale)) / (0.16f * _scale));
             region = new Vector4(perRegion[1] / regions, perRegion[2] / regions, perRegion[3] / regions, Mathf.Lerp(0.45f, 1f, open));
 
             var best = new List<KeyValuePair<int, float>>(perBone);

@@ -32,7 +32,7 @@ namespace ImperioAnimal.Tests.EditMode
         {
             _fence = Piece("fence", BuildableKind.Fence, d => d.width = 0.2f);
             _gate = Piece("gate", BuildableKind.Gate, d => d.width = 0.2f);
-            _feeder = Piece("feeder", BuildableKind.Object, d => { d.footprint = new Vector2(2.6f, 1.1f); d.facility = FacilityKind.Feeder; d.capacity = 40f; });
+            _feeder = Piece("feeder", BuildableKind.Object, d => { d.footprint = new Vector2(2.6f, 1.1f); d.facility = FacilityKind.Feeder; d.capacity = 40f; d.content = "hay"; });
             _drinker = Piece("drinker", BuildableKind.Object, d => { d.footprint = new Vector2(2.2f, 0.9f); d.facility = FacilityKind.Drinker; d.capacity = 200f; });
             _shelter = Piece("shelter", BuildableKind.Object, d =>
             {
@@ -148,14 +148,14 @@ namespace ImperioAnimal.Tests.EditMode
             VitalsModel.Advance(ref vitals, _cow, idle, 30f);
             Assert.That(vitals.water, Is.Zero);
             Assert.That(vitals.health, Is.LessThan(0.5f));
-            float milk = vitals.milk;
+            float milk = vitals.product;
             VitalsModel.Advance(ref vitals, _cow, idle, 100f);
             Assert.That(vitals.health, Is.EqualTo(VitalsModel.MinHealth));
-            Assert.That(vitals.milk, Is.EqualTo(milk), "Una vaca enferma no da leche");
+            Assert.That(vitals.product, Is.EqualTo(milk), "Una vaca enferma no da leche");
 
             VitalsModel.Advance(ref vitals, _cow, new VitalRates(1f, 1f, 0f), 60f);
             Assert.That(vitals.health, Is.EqualTo(1f).Within(0.001f));
-            Assert.That(vitals.milk, Is.EqualTo(_cow.milkCapacity), "La ubre se llena y se detiene");
+            Assert.That(vitals.product, Is.EqualTo(_cow.productCapacity), "La ubre se llena y se detiene");
         }
 
         // ---- Caminos ----
@@ -246,24 +246,24 @@ namespace ImperioAnimal.Tests.EditMode
                 Assert.That(cow.vitals.food, Is.GreaterThan(0.25f));
                 Assert.That(cow.vitals.water, Is.GreaterThan(0.25f));
                 Assert.That(cow.vitals.energy, Is.GreaterThan(0.1f));
-                Assert.That(cow.vitals.milk, Is.EqualTo(_cow.milkCapacity), "En dos días la ubre se llena");
+                Assert.That(cow.vitals.product, Is.EqualTo(_cow.productCapacity), "En dos días la ubre se llena");
             }
-            Assert.That(seen, Is.EquivalentTo((Activity[])System.Enum.GetValues(typeof(Activity))), "Hacen de todo");
+            Assert.That(seen, Is.EquivalentTo(new[] { Activity.Standing, Activity.Walking, Activity.Grazing, Activity.Eating, Activity.Drinking, Activity.Lying }), "Hacen de todo");
         }
 
         [Test]
         public void MilkProduction_IsTheSameNearAndFar()
         {
-            _cow.milkCapacity = 1000f;
+            _cow.productCapacity = 1000f;
             float Produce(Vector3 viewer, float step)
             {
                 BuildSimulation();
                 for (int i = 0; i < 3; i++)
                     AddCow(-4f + i * 4f, 0f);
                 foreach (Animal cow in _simulation.Animals)
-                    cow.vitals.milk = 0f;
+                    cow.vitals.product = 0f;
                 Run(48f, viewer, step);
-                return _simulation.Animals.Sum(a => a.vitals.milk);
+                return _simulation.Animals.Sum(a => a.vitals.product);
             }
             BuildPen();
             Place(_feeder, 6f, 6f);
@@ -310,6 +310,8 @@ namespace ImperioAnimal.Tests.EditMode
             cow.vitals = new Vitals { food = 0.2f, water = 1f, energy = 1f, health = 1f };
             for (int i = 0; i < 4000 && cow.Activity != Activity.Eating; i++)
                 _simulation.Tick(0.05f, Near);
+            for (int i = 0; i < 20; i++)
+                _simulation.Tick(0.05f, Near);
             _construction.Delete(feeder);
             Assert.That(cow.Activity, Is.Not.EqualTo(Activity.Eating));
             Run(0.5f, Near, 0.05f);
@@ -343,7 +345,7 @@ namespace ImperioAnimal.Tests.EditMode
             AddCow(5f, 0f);
             Run(6f, Near, 0.1f);
             string json = JsonUtility.ToJson(new GameSave { herd = _simulation.Capture() });
-            var expected = _simulation.Animals.Select(a => (a.id, a.name, a.position, a.vitals.milk, a.coatSeed, a.weight)).ToArray();
+            var expected = _simulation.Animals.Select(a => (a.id, a.name, a.position, a.vitals.product, a.coatSeed, a.weight)).ToArray();
             float hay = _facilities.AmountIn(feeder);
 
             BuildSimulation();
@@ -355,7 +357,7 @@ namespace ImperioAnimal.Tests.EditMode
                 Animal cow = _simulation.Animals[i];
                 Assert.That((cow.id, cow.name, cow.coatSeed, cow.weight), Is.EqualTo((expected[i].id, expected[i].name, expected[i].coatSeed, expected[i].weight)));
                 Assert.That(Vector2.Distance(cow.position, expected[i].position), Is.LessThan(0.01f));
-                Assert.That(cow.vitals.milk, Is.EqualTo(expected[i].milk).Within(0.001f));
+                Assert.That(cow.vitals.product, Is.EqualTo(expected[i].product).Within(0.001f));
             }
             Run(2f, Near, 0.1f);
         }

@@ -15,6 +15,7 @@ namespace ImperioAnimal.Economy
         Water,
         Care,
         Upkeep,
+        Breeding,
     }
 
     /// <summary>Movimientos de un día, sumados por categoría. Positivo es ingreso.</summary>
